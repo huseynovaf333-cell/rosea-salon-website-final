@@ -26,12 +26,11 @@ import {
   ExternalLink,
   KeyRound,
 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 import {
   isSupabaseConfigured,
   fetchProfileByEmailFromSupabase,
   upsertProfileToSupabase,
-  createOtpCodeInSupabase,
-  verifyOtpCodeInSupabase,
   createNotificationInSupabase,
   createAdminLogInSupabase,
   type ProfileRow,
@@ -396,6 +395,7 @@ export default function LoginOnlyPage() {
 
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [forgotMode, setForgotMode] = useState(false);
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [currentUser, setCurrentUser] = useState<RoseaUser | null>(null);
@@ -424,6 +424,9 @@ export default function LoginOnlyPage() {
   const langBoxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("mode") === "recovery") {
+  setIsRecoveryMode(true);
+}
     const savedLang = localStorage.getItem("rosea_lang") as Lang | null;
     if (savedLang && UI_TEXT[savedLang]) {
       setLang(savedLang);
@@ -516,55 +519,61 @@ export default function LoginOnlyPage() {
 
     setIsSubmitting(true);
     try {
-      if (forgotMode) {
-        const remoteProfile = isSupabaseConfigured
-          ? await fetchProfileByEmailFromSupabase(trimmedEmail)
-          : null;
-        const localIdx = localUsers.findIndex(
-          (u) => u.email.toLowerCase() === trimmedEmail
-        );
+      if (isRecoveryMode) {
+  if (!form.password || form.password.length < 8) {
+    setAuthMsg({
+      type: "error",
+      text: "Yeni şifrə ən azı 8 simvol olmalıdır.",
+    });
+    return;
+  }
 
-        if (!remoteProfile && localIdx === -1) {
-          setAuthMsg({ type: "error", text: "Bu e-poçt ilə hesab tapılmadı." });
+  const { error } = await supabase!.auth.updateUser({
+    password: form.password,
+  });
+
+  if (error) {
+    setAuthMsg({ type: "error", text: error.message });
+    return;
+  }
+
+  setIsRecoveryMode(false);
+  setForm((prev) => ({ ...prev, password: "" }));
+  setAuthMsg({
+    type: "success",
+    text: "Şifrəniz uğurla yeniləndi.",
+  });
+  return;
+}
+            if (forgotMode) {
+        if (!supabase) {
+          setAuthMsg({
+            type: "error",
+            text: "Supabase bağlantısı yoxdur.",
+          });
           return;
         }
 
-        const newTempPass = "Rosea2026";
-        const baseUser: RoseaUser = remoteProfile
-          ? profileRowToRoseaUser(remoteProfile)
-          : localUsers[localIdx];
-        const updatedUser: RoseaUser = {
-          ...baseUser,
-          password: newTempPass,
-        };
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          trimmedEmail,
+          {
+            redirectTo: `${window.location.origin}/login?mode=recovery`,
+          }
+        );
 
-        if (isSupabaseConfigured) {
-          await upsertProfileToSupabase(roseaUserToProfileRow(updatedUser, remoteProfile));
-          await createNotificationInSupabase({
-            id: `NOTIF-${Date.now()}`,
-            recipient_email: trimmedEmail,
-            title: "Şifrə bərpa edildi",
-            message: `${trimmedEmail} hesabı üçün şifrə yeniləndi (${newTempPass}).`,
-            channel: isGmail ? "gmail_and_app" : "email_and_app",
-            status: "sent",
+        if (error) {
+          setAuthMsg({
+            type: "error",
+            text: error.message,
           });
-          await createAdminLogInSupabase({
-            id: `LOG-${Date.now()}`,
-            type: "auth_reset",
-            title: "Şifrə bərpası",
-            detail: `${trimmedEmail} hesabı üçün şifrə bərpa edildi.`,
-            timestamp_label: new Date().toLocaleString("az-AZ"),
-          });
+          return;
         }
 
-        syncLocalUsersCache(updatedUser);
         setAuthMsg({
-          type: "info",
+          type: "success",
           targetEmail: trimmedEmail,
           isGmail,
-          text: isSupabaseConfigured
-            ? `Şifrə Supabase bazasında yeniləndi (${newTempPass}) və bildiriş/admin log qeyd edildi.`
-            : `Şifrə yeniləndi (${newTempPass}).`,
+          text: `Şifrə bərpa linki ${trimmedEmail} ünvanına göndərildi. E-poçtunuzu yoxlayın.`,
         });
         return;
       }
@@ -606,37 +615,41 @@ export default function LoginOnlyPage() {
           emailProvider: isGmail ? "gmail" : "other",
         };
 
-        if (isSupabaseConfigured) {
-          const otpResult = await createOtpCodeInSupabase(trimmedEmail, "register");
-          if (!otpResult) {
+                if (isSupabaseConfigured) {
+          const { data, error } = await supabase!.auth.signUp({
+            email: trimmedEmail,
+            password: form.password,
+            options: {
+              data: {
+                first_name: candidateUser.firstName,
+                last_name: candidateUser.lastName,
+                phone: candidateUser.phone,
+                birth_date: candidateUser.birthDate,
+              },
+            },
+          });
+
+          if (error || !data.user) {
             setAuthMsg({
               type: "error",
-              text: "OTP kodu Supabase-ə yazıla bilmədi. Bağlantını yoxlayın.",
+              text: error?.message || "Qeydiyyat alınmadı.",
             });
             return;
           }
 
           setPendingReg({
             user: candidateUser,
-            generatedCode: otpResult.code,
-            expiresAt: otpResult.expiresAt,
+            generatedCode: "",
+            expiresAt: "",
           });
-          setOtpInput("");
 
-          await createNotificationInSupabase({
-            id: `NOTIF-OTP-${Date.now()}`,
-            recipient_email: trimmedEmail,
-            title: "Qeydiyyat OTP Təsdiq Kodu",
-            message: `${trimmedEmail} ünvanına 6-rəqəmli təsdiq kodu göndərildi: ${otpResult.code} (10 dəqiqə etibarlıdır).`,
-            channel: isGmail ? "gmail_and_app" : "email_and_app",
-            status: "sent",
-          });
+          setOtpInput("");
 
           setAuthMsg({
             type: "info",
             targetEmail: trimmedEmail,
             isGmail,
-            text: `6-rəqəmli OTP kodu Supabase-də yaradıldı və ${trimmedEmail} ünvanına göndərildi. Təsdiq kodu: ${otpResult.code} — aşağıdakı xanaya yazıb təsdiqləyin.`,
+            text: `${trimmedEmail} ünvanına təsdiq kodu göndərildi. E-poçtunuzu yoxlayın.`,
           });
           return;
         }
@@ -658,40 +671,55 @@ export default function LoginOnlyPage() {
         return;
       }
 
-      const remoteProfile = isSupabaseConfigured
-        ? await fetchProfileByEmailFromSupabase(trimmedEmail)
-        : null;
-      const localFound = localUsers.find(
-        (u) => u.email.toLowerCase() === trimmedEmail
-      );
+      
 
-      if (!remoteProfile && !localFound) {
+            if (!supabase) {
+        setAuthMsg({ type: "error", text: "Supabase bağlantısı yoxdur." });
+        return;
+      }
+
+      const { data: loginData, error: loginError } =
+        await supabase.auth.signInWithPassword({
+          email: trimmedEmail,
+          password: form.password,
+        });
+
+      if (loginError || !loginData.user) {
         setAuthMsg({
           type: "error",
-          text: "Hesab tapılmadı. Əvvəlcə qeydiyyatdan keçin.",
+          text: "E-poçt və ya şifrə yanlışdır.",
         });
         return;
       }
 
-      const remoteUser = remoteProfile ? profileRowToRoseaUser(remoteProfile) : null;
-      const expectedPassword = remoteUser?.password || localFound?.password || "";
-
-      if (expectedPassword && expectedPassword !== form.password) {
-        setAuthMsg({ type: "error", text: "Şifrə yanlışdır." });
-        return;
-      }
+      const remoteProfile = await fetchProfileByEmailFromSupabase(trimmedEmail);
+      const remoteUser = remoteProfile
+        ? profileRowToRoseaUser(remoteProfile)
+        : null;
 
       const loggedUser: RoseaUser = {
-        id: remoteUser?.id || localFound?.id || `USR-${Date.now()}`,
-        firstName: remoteUser?.firstName || localFound?.firstName || "",
-        lastName: remoteUser?.lastName || localFound?.lastName || "",
+        id: remoteUser?.id || `USR-${Date.now()}`,
+        firstName:
+          remoteUser?.firstName ||
+          loginData.user.user_metadata?.first_name ||
+          "",
+        lastName:
+          remoteUser?.lastName ||
+          loginData.user.user_metadata?.last_name ||
+          "",
         email: trimmedEmail,
-        phone: remoteUser?.phone || localFound?.phone || "",
-        birthDate: remoteUser?.birthDate || localFound?.birthDate || "",
-        password: form.password,
-        bonusPoints: remoteUser?.bonusPoints ?? localFound?.bonusPoints ?? 0,
-        vipTier: remoteUser?.vipTier || localFound?.vipTier || "None",
-        createdAt: localFound?.createdAt || new Date().toISOString(),
+        phone:
+          remoteUser?.phone ||
+          loginData.user.user_metadata?.phone ||
+          "",
+        birthDate:
+          remoteUser?.birthDate ||
+          loginData.user.user_metadata?.birth_date ||
+          "",
+        password: "",
+        bonusPoints: remoteUser?.bonusPoints ?? 5,
+        vipTier: remoteUser?.vipTier || "None",
+        createdAt: new Date().toISOString(),
         emailProvider: isGmail ? "gmail" : "other",
       };
 
@@ -735,15 +763,26 @@ export default function LoginOnlyPage() {
 
     setIsSubmitting(true);
     try {
-      const isValidInDb = await verifyOtpCodeInSupabase(
-        pendingReg.user.email,
-        cleanCode
-      );
 
-      if (!isValidInDb) {
+            if (!supabase) {
         setAuthMsg({
           type: "error",
-          text: "OTP kodu yanlışdır və ya vaxtı bitib. Yenidən yoxlayın.",
+          text: "Supabase bağlantısı yoxdur.",
+        });
+        return;
+      }
+
+      const { data: authData, error: authError } =
+        await supabase.auth.verifyOtp({
+          email: pendingReg.user.email,
+          token: cleanCode,
+          type: "signup",
+        });
+
+      if (authError || !authData.user) {
+        setAuthMsg({
+          type: "error",
+          text: authError?.message || "Təsdiq kodu yanlışdır və ya vaxtı bitib.",
         });
         return;
       }
@@ -751,9 +790,13 @@ export default function LoginOnlyPage() {
       const existingRemote = await fetchProfileByEmailFromSupabase(
         pendingReg.user.email
       );
-      const savedOk = await upsertProfileToSupabase(
-        roseaUserToProfileRow(pendingReg.user, existingRemote)
-      );
+
+      const profileRow = {
+        ...roseaUserToProfileRow(pendingReg.user, existingRemote),
+        auth_user_id: authData.user.id,
+      };
+
+      const savedOk = await upsertProfileToSupabase(profileRow);
 
       if (!savedOk) {
         setAuthMsg({
@@ -1607,7 +1650,7 @@ export default function LoginOnlyPage() {
                   </div>
                 </div>
 
-                {!forgotMode && (
+                {(!forgotMode || isRecoveryMode) && (
                   <div className="field-group">
                     <label className="field-label">{t.password}</label>
                     <div className="input-wrap">
@@ -1767,8 +1810,8 @@ export default function LoginOnlyPage() {
                     <span>6-Rəqəmli OTP Təsdiqi ({pendingReg.user.email})</span>
                   </div>
                   <p style={{ fontSize: "0.78rem", color: "var(--sand-gold)" }}>
-                    Supabase OTP Kodu: <b>{pendingReg.generatedCode}</b>
-                  </p>
+  E-poçtunuza göndərilən 6 rəqəmli kodu daxil edin.
+</p>
                   <div className="input-wrap">
                     <KeyRound size={15} className="input-icon" />
                     <input

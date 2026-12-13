@@ -1971,88 +1971,113 @@ export default function BookingPage() {
     }
   };
 
-  const handleSendGmailVerificationCode = async () => {
+    const handleSendGmailVerificationCode = async () => {
     setAuthMsg(null);
     const cleanEmail = form.email.trim().toLowerCase();
 
     if (!cleanEmail || !cleanEmail.endsWith("@gmail.com")) {
       setAuthMsg({
         type: "error",
-        text: "Zəhmət olmasa düzgün Gmail ünvanı (məsələn: ad.soyad@gmail.com) yazın.",
+        text: "Düzgün Gmail ünvanı daxil edin.",
       });
       return;
     }
 
-    const sixDigit = String(Math.floor(100000 + Math.random() * 900000));
-    setSentVerificationCode(sixDigit);
+    setSendingCode(true);
     setEnteredSixDigitCode("");
     setIsEmailVerified(false);
-    setSendingCode(true);
+    setSentVerificationCode("");
 
     try {
       const res = await fetch("/api/auth/send-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleanEmail, code: sixDigit }),
+        body: JSON.stringify({
+          email: cleanEmail,
+          purpose: "booking",
+        }),
       });
+
       const data = await res.json();
 
       if (!res.ok || !data.ok) {
         setAuthMsg({
           type: "error",
-          text: data.message || "6 rəqəmli kod göndərilə bilmədi.",
+          text: data.message || "Kod Gmail-ə göndərilə bilmədi.",
         });
         return;
       }
 
       setAuthMsg({
         type: "success",
-        text: data.fallbackDemo
-          ? `6 rəqəmli təsdiq kodu yaradıldı (Test kodu: ${sixDigit}). Bu Gmail-in sizə məxsus olduğunu təsdiqləmək üçün kodu aşağıya yazıb təsdiqləyin.`
-          : `6 rəqəmli təsdiq kodu ${cleanEmail} Gmail ünvanına göndərildi. Kodu daxil edib təsdiqləyin.`,
+        text: `Təsdiq kodu ${cleanEmail} Gmail ünvanına göndərildi.`,
       });
     } catch {
       setAuthMsg({
-        type: "success",
-        text: `6 rəqəmli təsdiq kodu yaradıldı (Test kodu: ${sixDigit}). Kodu daxil edib təsdiqləyin.`,
+        type: "error",
+        text: "Kod göndərilmədi. Yenidən cəhd edin.",
       });
     } finally {
       setSendingCode(false);
     }
   };
 
-  const handleVerifySixDigitCode = () => {
+    const handleVerifySixDigitCode = async () => {
     setAuthMsg(null);
-    if (!sentVerificationCode) {
+
+    const cleanEmail = form.email.trim().toLowerCase();
+    const code = enteredSixDigitCode.trim();
+
+    if (!/^\d{6}$/.test(code)) {
       setAuthMsg({
         type: "error",
-        text: "Əvvəlcə Gmail ünvanınıza 6 rəqəmli kod göndərin.",
-      });
-      return;
-    }
-    if (enteredSixDigitCode.trim() !== sentVerificationCode) {
-      setAuthMsg({
-        type: "error",
-        text: "6 rəqəmli kod yanlışdır. Gmail-inizə gələn kodu yoxlayıb yenidən daxil edin.",
+        text: "Gmail-ə gələn 6 rəqəmli kodu daxil edin.",
       });
       return;
     }
 
-    setIsEmailVerified(true);
-    setAuthMsg({
-      type: "success",
-      text: "Gmail təsdiqləndi! İndi qeydiyyatı tamamlaya bilərsiniz.",
-    });
+    try {
+      const res = await fetch("/api/auth/verify-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: cleanEmail,
+          code,
+          purpose: "booking",
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.ok) {
+        setAuthMsg({
+          type: "error",
+          text: data.message || "Kod yanlışdır və ya vaxtı bitib.",
+        });
+        return;
+      }
+
+      setIsEmailVerified(true);
+      setAuthMsg({
+        type: "success",
+        text: "Gmail uğurla təsdiqləndi!",
+      });
+    } catch {
+      setAuthMsg({
+        type: "error",
+        text: "Kod təsdiqlənmədi. Yenidən cəhd edin.",
+      });
+    }
   };
 
-  const handleSendResetVerificationCode = async () => {
+    const handleSendResetVerificationCode = async () => {
     setAuthMsg(null);
     const cleanEmail = form.email.trim().toLowerCase();
 
     if (!cleanEmail || !cleanEmail.endsWith("@gmail.com")) {
       setAuthMsg({
         type: "error",
-        text: "Əvvəlcə şifrəsini bərpa etmək istədiyiniz Gmail ünvanını daxil edin.",
+        text: "Düzgün Gmail ünvanı daxil edin.",
       });
       return;
     }
@@ -2060,16 +2085,16 @@ export default function BookingPage() {
     const rawUsers = localStorage.getItem("rosea_users");
     const users: RoseaUser[] = rawUsers ? JSON.parse(rawUsers) : [];
     const exists = users.some((u) => u.email.toLowerCase() === cleanEmail);
+
     if (!exists) {
       setAuthMsg({
         type: "error",
-        text: "Bu Gmail ünvanı ilə qeydiyyatdan keçmiş hesab tapılmadı.",
+        text: "Bu Gmail ilə qeydiyyatdan keçmiş hesab tapılmadı.",
       });
       return;
     }
 
-    const sixDigit = String(Math.floor(100000 + Math.random() * 900000));
-    setResetSentCode(sixDigit);
+    setResetSentCode("sent");
     setResetEnteredCode("");
     setIsResetCodeVerified(false);
     setSendingResetCode(true);
@@ -2078,11 +2103,16 @@ export default function BookingPage() {
       const res = await fetch("/api/auth/send-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleanEmail, code: sixDigit }),
+        body: JSON.stringify({
+          email: cleanEmail,
+          purpose: "reset",
+        }),
       });
+
       const data = await res.json();
 
       if (!res.ok || !data.ok) {
+        setResetSentCode("");
         setAuthMsg({
           type: "error",
           text: data.message || "Bərpa kodu göndərilə bilmədi.",
@@ -2092,42 +2122,65 @@ export default function BookingPage() {
 
       setAuthMsg({
         type: "success",
-        text: data.fallbackDemo
-          ? `Şifrə bərpası üçün 6 rəqəmli kod yaradıldı (Test kodu: ${sixDigit}). Gmail-in sizə məxsus olduğunu təsdiqləmək üçün kodu daxil edib təsdiqləyin.`
-          : `Şifrə bərpası üçün 6 rəqəmli təsdiq kodu ${cleanEmail} Gmail ünvanına göndərildi.`,
+        text: `Bərpa kodu ${cleanEmail} Gmail ünvanına göndərildi.`,
       });
     } catch {
+      setResetSentCode("");
       setAuthMsg({
-        type: "success",
-        text: `Şifrə bərpası üçün 6 rəqəmli kod yaradıldı (Test kodu: ${sixDigit}). Kodu daxil edib təsdiqləyin.`,
+        type: "error",
+        text: "Kod göndərilə bilmədi. Yenidən cəhd edin.",
       });
     } finally {
       setSendingResetCode(false);
     }
   };
 
-  const handleVerifyResetCode = () => {
+    const handleVerifyResetCode = async () => {
     setAuthMsg(null);
-    if (!resetSentCode) {
+
+    const cleanEmail = form.email.trim().toLowerCase();
+    const code = resetEnteredCode.trim();
+
+    if (!/^\d{6}$/.test(code)) {
       setAuthMsg({
         type: "error",
-        text: "Əvvəlcə Gmail ünvanınıza 6 rəqəmli bərpa kodunu göndərin.",
-      });
-      return;
-    }
-    if (resetEnteredCode.trim() !== resetSentCode) {
-      setAuthMsg({
-        type: "error",
-        text: "6 rəqəmli təsdiq kodu yanlışdır. Gmail-inizə gələn kodu yenidən yoxlayın.",
+        text: "Gmail-ə gələn 6 rəqəmli kodu daxil edin.",
       });
       return;
     }
 
-    setIsResetCodeVerified(true);
-    setAuthMsg({
-      type: "success",
-      text: "Gmail təsdiqləndi! İndi yeni şifrənizi yazıb «Şifrəni yenilə» düyməsinə basın.",
-    });
+    try {
+      const res = await fetch("/api/auth/verify-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: cleanEmail,
+          code,
+          purpose: "reset",
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.ok) {
+        setAuthMsg({
+          type: "error",
+          text: data.message || "Kod yanlışdır və ya vaxtı bitib.",
+        });
+        return;
+      }
+
+      setIsResetCodeVerified(true);
+      setAuthMsg({
+        type: "success",
+        text: "Gmail təsdiqləndi! Yeni şifrənizi təyin edə bilərsiniz.",
+      });
+    } catch {
+      setAuthMsg({
+        type: "error",
+        text: "Kod təsdiqlənmədi. Yenidən cəhd edin.",
+      });
+    }
   };
 
   const handleAuthSubmit = (e: React.FormEvent<HTMLFormElement>) => {
