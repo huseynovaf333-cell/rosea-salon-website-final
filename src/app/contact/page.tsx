@@ -116,30 +116,30 @@ const MODAL_BRANCH_OPTIONS: {
     id: "port-baku",
     ownerBranch: "Port Baku",
     label: {
-      az: "Rosēa Port Baku",
-      ru: "Rosēa Port Baku",
-      en: "Rosēa Port Baku",
-      tr: "Rosēa Port Bakü",
+      az: "Port Baku",
+      ru: "Порт Баку",
+      en: "Port Baku",
+      tr: "Port Bakü",
     },
   },
   {
     id: "narimanov",
     ownerBranch: "Nərimanov",
     label: {
-      az: "Rosēa Nərimanov",
-      ru: "Rosēa Нариманов",
-      en: "Rosēa Narimanov",
-      tr: "Rosēa Nerimanov",
+      az: "Nərimanov",
+      ru: "Нариманов",
+      en: "Narimanov",
+      tr: "Nerimanov",
     },
   },
   {
     id: "ganjlik",
     ownerBranch: "Gənclik",
     label: {
-      az: "Rosēa Gənclik",
-      ru: "Rosēa Гянджлик",
-      en: "Rosēa Ganjlik",
-      tr: "Rosēa Gençlik",
+      az: "Gənclik",
+      ru: "Гянджлик",
+      en: "Ganjlik",
+      tr: "Gençlik",
     },
   },
 ];
@@ -201,13 +201,13 @@ const BRANCHES: BranchContact[] = [
     },
     district: {
       az: "Səbail · Sahilboyu Filial",
-      ru: "Сабаил · Приморский филиал",
-      en: "Sabail · Waterfront Branch",
+      ru: "Сабаил · Приморский",
+      en: "Sabail · Waterfront",
       tr: "Sebail · Sahil Şubesi",
     },
     address: {
       az: "Neftçilər prospekti 153, Port Baku",
-      ru: "Проспект Нефтяников 153, Порт Баку",
+      ru: "Пр. Нефтяников 153, Порт Баку",
       en: "153 Neftchilar Ave, Port Baku",
       tr: "Neftçiler Cad. 153, Port Bakü",
     },
@@ -233,13 +233,13 @@ const BRANCHES: BranchContact[] = [
     },
     district: {
       az: "Nərimanov · Park Yanı Filial",
-      ru: "Нариманов · Филиал у парка",
-      en: "Narimanov · Parkside Branch",
-      tr: "Nerimanov · Park Yanı Şube",
+      ru: "Нариманов · У парка",
+      en: "Narimanov · Parkside",
+      tr: "Nerimanov · Park Yanı",
     },
     address: {
       az: "Təbriz küçəsi 44, Nərimanov",
-      ru: "Улица Тебриз 44, Нариманов",
+      ru: "Ул. Тебриз 44, Нариманов",
       en: "44 Tabriz St, Narimanov",
       tr: "Tebriz Sok. 44, Nerimanov",
     },
@@ -265,15 +265,15 @@ const BRANCHES: BranchContact[] = [
     },
     district: {
       az: "Gənclik · Mərkəzi Filial",
-      ru: "Гянджлик · Центральный филиал",
-      en: "Ganjlik · Central Branch",
+      ru: "Гянджлик · Центр",
+      en: "Ganjlik · Central",
       tr: "Gençlik · Merkez Şube",
     },
     address: {
       az: "Fətəli Xan Xoyski pr. 88, Gənclik",
-      ru: "Проспект Фатали Хана Хойского 88, Гянджлик",
-      en: "88 Fatali Khan Khoyski Ave, Ganjlik",
-      tr: "Feteli Han Hoyski Cad. 88, Gençlik",
+      ru: "Пр. Ф. Х. Хойского 88, Гянджлик",
+      en: "88 Fatali Khan Khoyski Ave",
+      tr: "F. X. Hoyski Cad. 88, Gençlik",
     },
     hours: {
       az: "Hər gün · 09:00 – 21:30",
@@ -289,6 +289,27 @@ const BRANCHES: BranchContact[] = [
   },
 ];
 
+const BRANCH_KEY_LABELS: Record<string, Record<Lang, string>> = {
+  "Port Baku": {
+    az: "Port Baku",
+    ru: "Порт Баку",
+    en: "Port Baku",
+    tr: "Port Bakü",
+  },
+  "Nərimanov": {
+    az: "Nərimanov",
+    ru: "Нариманов",
+    en: "Narimanov",
+    tr: "Nerimanov",
+  },
+  "Gənclik": {
+    az: "Gənclik",
+    ru: "Гянджлик",
+    en: "Ganjlik",
+    tr: "Gençlik",
+  },
+};
+
 const UI_TEXT: Record<
   Lang,
   {
@@ -303,6 +324,9 @@ const UI_TEXT: Record<
     };
     account: string;
     adminLink: string;
+    closeAriaLabel: string;
+    emailShortLabel: string;
+    anonymousClient: string;
     eyebrow: string;
     heroPhraseLeft: string;
     heroPhraseStar: string;
@@ -344,6 +368,8 @@ const UI_TEXT: Record<
     historyPhraseStar: string;
     historyPhraseRight: string;
     historyEmpty: string;
+    quickSelectHint: string;
+    conciergeHoursNote: string;
     allBranches: string;
     totalLabel: string;
     answeredLabel: string;
@@ -370,19 +396,22 @@ const UI_TEXT: Record<
       salons: "Salonlar",
       services: "Xidmətlər",
       specialists: "Mütəxəssislər",
-      cards: "VIP & Hədiyyə Kartı",
+      cards: "VIP & Hədiyyə",
       guide: "Bələdçi",
       contact: "Əlaqələr",
     },
     account: "Hesabım",
     adminLink: "✦ Admin Panel",
+    closeAriaLabel: "Bağla",
+    emailShortLabel: "E-poçt",
+    anonymousClient: "Anonim Müştəri",
     eyebrow: "ROSĒA BEAUTY & WELLNESS ATELIER",
     heroPhraseLeft: "Bir Zərif Toxunuş",
     heroPhraseStar: "✦",
     heroPhraseRight: "Əlaqə Studiyası",
     heroSub:
       "Filial kartına klikləyib ünvanı real xəritədə açın, WhatsApp və telefon xətləri ilə dərhal əlaqə saxlayın və salon sahibinə birbaşa sorğu göndərin.",
-    mainHotlineLabel: "Salon Sahibi · Əlaqə Xətti",
+    mainHotlineLabel: "Salon Sahibi · Xətt",
     mainHotline: "+994 50 410 22 00",
     mainEmailLabel: "Salon Sahibi · E-poçt",
     mainEmail: "concierge@rosea-atelier.az",
@@ -399,16 +428,16 @@ const UI_TEXT: Record<
     socialSub:
       "Həm app/sayt vasitəsilə, həm hesab olmadan açıq baxışla, həm də Google üzərindən Instagram, Facebook və TikTok səhifələrimizə baxın.",
     openAppOrSiteBtn: "App / Sayt ↗",
-    openViaGoogleBtn: "Google Axtarış ↗",
-    openPreviewBtn: "Hesabsız Baxış",
+    openViaGoogleBtn: "Google ↗",
+    openPreviewBtn: "Hesabsız",
     previewModalTitle: "Hesabsız Açıq Səhifə Baxışı",
     previewModalSub:
       "Sosial şəbəkə hesabı olmadan salon səhifəsinin açıq məlumatları və keçidləri:",
     previewOpenGoogle: "Google-da Aç ↗",
     previewOpenDirect: "App / Saytda Aç ↗",
-    formPhraseLeft: "Salon Sahibinə",
+    formPhraseLeft: "Sahibə",
     formPhraseStar: "✦",
-    formPhraseRight: "Birbaşa Sorğu",
+    formPhraseRight: "Sorğu",
     formSub:
       "Sorğunuz birbaşa salon sahibinin admin panelinə və seçdiyiniz WhatsApp/E-poçt kanalına göndərilir.",
     channelLabel: "Göndərmə kanalı",
@@ -417,10 +446,12 @@ const UI_TEXT: Record<
     messagePlaceholder: "Sorğunuz, vaxt və ya filial seçiminiz...",
     submitBtn: "Sorğunu Sahibə Göndər",
     sentAlert: "Sorğunuz salon sahibinin admin panelinə düşdü!",
-    historyPhraseLeft: "Göndərilən Sorğular",
+    historyPhraseLeft: "Sorğu",
     historyPhraseStar: "✦",
     historyPhraseRight: "Tarixçəsi",
     historyEmpty: "Hələ sorğu göndərilməyib.",
+    quickSelectHint: "Formaya seç",
+    conciergeHoursNote: "Hər gün 09:00–21:30 · Admin panelə canlı sinxron",
     allBranches: "Hamısı",
     totalLabel: "Cəmi",
     answeredLabel: "Cavablı",
@@ -445,75 +476,80 @@ const UI_TEXT: Record<
       home: "Главная",
       salons: "Салоны",
       services: "Услуги",
-      specialists: "Специалисты",
-      cards: "VIP и Подарочные карты",
+      specialists: "Мастера",
+      cards: "VIP Карты",
       guide: "Гид",
       contact: "Контакты",
     },
     account: "Кабинет",
-    adminLink: "✦ Админ-панель",
+    adminLink: "✦ Админ",
+    closeAriaLabel: "Закрыть",
+    emailShortLabel: "E-mail",
+    anonymousClient: "Гость",
     eyebrow: "ROSĒA BEAUTY & WELLNESS ATELIER",
     heroPhraseLeft: "Изящное Прикосновение",
     heroPhraseStar: "✦",
     heroPhraseRight: "Связь с Ателье",
     heroSub:
-      "Нажмите на карточку филиала, чтобы открыть реальную карту, свяжитесь по телефону или WhatsApp и отправьте запрос напрямую владельцу салона.",
-    mainHotlineLabel: "Владелец салона · Линия связи",
+      "Нажмите на карточку филиала, чтобы открыть карту, свяжитесь по телефону или WhatsApp и отправьте запрос владельцу.",
+    mainHotlineLabel: "Владелец · Линия",
     mainHotline: "+994 50 410 22 00",
-    mainEmailLabel: "Владелец салона · E-mail",
+    mainEmailLabel: "Владелец · E-mail",
     mainEmail: "concierge@rosea-atelier.az",
     branchesPhraseLeft: "Филиалы",
     branchesPhraseStar: "✦",
     branchesPhraseRight: "На Карте",
-    branchesSub: "Нажмите на карточку филиала, чтобы открыть адрес на карте.",
-    openMapLabel: "Открыть на карте ↗",
-    callBtn: "Позвонить",
+    branchesSub: "Нажмите на карточку филиала, чтобы открыть карту.",
+    openMapLabel: "На карте ↗",
+    callBtn: "Звонок",
     whatsappBtn: "WhatsApp",
     socialPhraseLeft: "Наши",
     socialPhraseStar: "✦",
     socialPhraseRight: "Соцсети",
     socialSub:
-      "Открывайте Instagram, Facebook и TikTok через приложение/сайт, встроенный просмотр без аккаунта или через Google.",
+      "Открывайте Instagram, Facebook и TikTok через приложение/сайт, без входа или через Google.",
     openAppOrSiteBtn: "App / Сайт ↗",
-    openViaGoogleBtn: "Google Поиск ↗",
-    openPreviewBtn: "Без аккаунта",
+    openViaGoogleBtn: "Google ↗",
+    openPreviewBtn: "Без входа",
     previewModalTitle: "Открытый просмотр без аккаунта",
     previewModalSub:
       "Публичная информация страницы салона без входа в соцсети:",
     previewOpenGoogle: "Открыть в Google ↗",
     previewOpenDirect: "Открыть App / Сайт ↗",
-    formPhraseLeft: "Прямой Запрос",
+    formPhraseLeft: "Запрос",
     formPhraseStar: "✦",
     formPhraseRight: "Владельцу",
     formSub:
-      "Запрос отправляется в админ-панель владельца салона и в выбранный канал связи.",
+      "Запрос уходит в админ-панель владельца и в выбранный канал связи.",
     channelLabel: "Канал отправки",
-    namePlaceholder: "Ваше имя и фамилия",
+    namePlaceholder: "Имя и фамилия",
     phonePlaceholder: "Телефон / WhatsApp (+994...)",
     messagePlaceholder: "Ваш запрос, время или филиал...",
     submitBtn: "Отправить владельцу",
-    sentAlert: "Запрос отправлен в админ-панель владельца!",
+    sentAlert: "Запрос отправлен владельцу!",
     historyPhraseLeft: "История",
     historyPhraseStar: "✦",
     historyPhraseRight: "Запросов",
     historyEmpty: "Запросов пока нет.",
+    quickSelectHint: "В форму",
+    conciergeHoursNote: "Ежедневно 09:00–21:30 · Синхрон с админкой",
     allBranches: "Все",
     totalLabel: "Всего",
-    answeredLabel: "С ответом",
-    replyPlaceholder: "Введите ответ...",
+    answeredLabel: "Ответы",
+    replyPlaceholder: "Ответ...",
     replyBtn: "Ответить",
-    pendingBadge: "Ожидает",
-    answeredBadge: "Отвечено",
+    pendingBadge: "Ждёт",
+    answeredBadge: "Готово",
     ownerReplyPrefix: "Ответ",
     feedbackBtnLabel: "+ Отзыв",
     feedbackTitle: "Ваш Отзыв",
-    feedbackDesc: "Оставьте короткий отзыв о контактах и филиалах.",
-    feedbackName: "Ваше имя и фамилия",
-    feedbackBranchLabel: "Выберите филиал",
+    feedbackDesc: "Оставьте короткий отзыв о филиалах.",
+    feedbackName: "Имя и фамилия",
+    feedbackBranchLabel: "Филиал",
     feedbackRating: "Оценка",
-    feedbackNote: "Напишите ваш отзыв...",
+    feedbackNote: "Ваш отзыв...",
     feedbackSend: "Отправить",
-    feedbackSent: "Спасибо! Ваш отзыв сохранён и передан владельцу.",
+    feedbackSent: "Спасибо! Отзыв передан владельцу.",
     footerText: "© 2026 Rosēa Beauty & Wellness Atelier",
   },
   en: {
@@ -521,58 +557,63 @@ const UI_TEXT: Record<
       home: "Home",
       salons: "Salons",
       services: "Services",
-      specialists: "Specialists",
-      cards: "VIP & Gift Cards",
+      specialists: "Experts",
+      cards: "VIP Cards",
       guide: "Guide",
       contact: "Contact",
     },
     account: "Account",
-    adminLink: "✦ Admin Panel",
+    adminLink: "✦ Admin",
+    closeAriaLabel: "Close",
+    emailShortLabel: "Email",
+    anonymousClient: "Guest",
     eyebrow: "ROSĒA BEAUTY & WELLNESS ATELIER",
     heroPhraseLeft: "Graceful Touch",
     heroPhraseStar: "✦",
     heroPhraseRight: "Contact Atelier",
     heroSub:
       "Click a branch card to open the real map, reach us via phone or WhatsApp, and send a direct inquiry to the salon owner.",
-    mainHotlineLabel: "Salon Owner · Direct Line",
+    mainHotlineLabel: "Owner · Direct Line",
     mainHotline: "+994 50 410 22 00",
-    mainEmailLabel: "Salon Owner · Email",
+    mainEmailLabel: "Owner · Email",
     mainEmail: "concierge@rosea-atelier.az",
     branchesPhraseLeft: "Branches",
     branchesPhraseStar: "✦",
     branchesPhraseRight: "Live Map",
     branchesSub: "Click any branch card to view its location on the map.",
-    openMapLabel: "Open in Real Map ↗",
+    openMapLabel: "Open in Map ↗",
     callBtn: "Call",
     whatsappBtn: "WhatsApp",
     socialPhraseLeft: "Social",
     socialPhraseStar: "✦",
     socialPhraseRight: "Channels",
     socialSub:
-      "Open Instagram, Facebook, and TikTok via app/site, open no-login preview, or search via Google.",
+      "Open Instagram, Facebook, and TikTok via app/site, no-login preview, or Google search.",
     openAppOrSiteBtn: "App / Site ↗",
-    openViaGoogleBtn: "Google Search ↗",
-    openPreviewBtn: "No-Login View",
+    openViaGoogleBtn: "Google ↗",
+    openPreviewBtn: "No Login",
     previewModalTitle: "Public Preview Without Login",
     previewModalSub:
       "Open salon social profile summary and links without requiring a social account:",
     previewOpenGoogle: "Open in Google ↗",
     previewOpenDirect: "Open App / Site ↗",
-    formPhraseLeft: "Direct Inquiry",
+    formPhraseLeft: "Owner",
     formPhraseStar: "✦",
-    formPhraseRight: "To Owner",
+    formPhraseRight: "Inquiry",
     formSub:
       "Dispatches to the salon owner's admin inbox and your chosen WhatsApp/Email channel.",
     channelLabel: "Delivery channel",
     namePlaceholder: "Your Full Name",
     phonePlaceholder: "Phone / WhatsApp (+994...)",
     messagePlaceholder: "Your inquiry, preferred time, or branch...",
-    submitBtn: "Send to Salon Owner",
-    sentAlert: "Inquiry delivered to salon owner's admin inbox!",
-    historyPhraseLeft: "Sent Inquiries",
+    submitBtn: "Send to Owner",
+    sentAlert: "Inquiry delivered to owner inbox!",
+    historyPhraseLeft: "Inquiry",
     historyPhraseStar: "✦",
     historyPhraseRight: "History",
     historyEmpty: "No inquiries sent yet.",
+    quickSelectHint: "Select branch",
+    conciergeHoursNote: "Daily 09:00–21:30 · Live admin inbox sync",
     allBranches: "All",
     totalLabel: "Total",
     answeredLabel: "Replied",
@@ -589,7 +630,7 @@ const UI_TEXT: Record<
     feedbackRating: "Rating",
     feedbackNote: "Write your feedback...",
     feedbackSend: "Send",
-    feedbackSent: "Thank you! Your feedback has been recorded for the owner.",
+    feedbackSent: "Thank you! Your feedback has been recorded.",
     footerText: "© 2026 Rosēa Beauty & Wellness Atelier",
   },
   tr: {
@@ -598,45 +639,48 @@ const UI_TEXT: Record<
       salons: "Salonlar",
       services: "Hizmetler",
       specialists: "Uzmanlar",
-      cards: "VIP & Hediye Kartı",
+      cards: "VIP Kartlar",
       guide: "Rehber",
       contact: "İletişim",
     },
     account: "Hesabım",
-    adminLink: "✦ Admin Panel",
+    adminLink: "✦ Admin",
+    closeAriaLabel: "Kapat",
+    emailShortLabel: "E-posta",
+    anonymousClient: "Misafir",
     eyebrow: "ROSĒA BEAUTY & WELLNESS ATELIER",
     heroPhraseLeft: "Zarif Dokunuş",
     heroPhraseStar: "✦",
     heroPhraseRight: "İletişim Stüdyosu",
     heroSub:
       "Haritayı açmak için şube kartına tıklayın, telefon ve WhatsApp ile ulaşın ve salon sahibine doğrudan talep gönderin.",
-    mainHotlineLabel: "Salon Sahibi · İletişim Hattı",
+    mainHotlineLabel: "Sahip · Hat",
     mainHotline: "+994 50 410 22 00",
-    mainEmailLabel: "Salon Sahibi · E-posta",
+    mainEmailLabel: "Sahip · E-posta",
     mainEmail: "concierge@rosea-atelier.az",
     branchesPhraseLeft: "Şubelerimiz",
     branchesPhraseStar: "✦",
     branchesPhraseRight: "Gerçek Harita",
     branchesSub: "Haritada görmek için şube kartına tıklayın.",
-    openMapLabel: "Gerçek Haritada Aç ↗",
+    openMapLabel: "Haritada Aç ↗",
     callBtn: "Ara",
     whatsappBtn: "WhatsApp",
     socialPhraseLeft: "Sosyal",
     socialPhraseStar: "✦",
     socialPhraseRight: "Hesaplarımız",
     socialSub:
-      "Instagram, Facebook ve TikTok hesaplarımızı app/site, hesapsız önizleme veya Google araması üzerinden görüntüleyin.",
+      "Instagram, Facebook ve TikTok hesaplarımızı app/site, hesapsız önizleme veya Google üzerinden görün.",
     openAppOrSiteBtn: "App / Site ↗",
-    openViaGoogleBtn: "Google Arama ↗",
-    openPreviewBtn: "Hesapsız Görünüm",
+    openViaGoogleBtn: "Google ↗",
+    openPreviewBtn: "Hesapsız",
     previewModalTitle: "Hesapsız Açık Sayfa Görünümü",
     previewModalSub:
       "Sosyal medya hesabı olmadan salon sayfasının açık özeti ve bağlantıları:",
     previewOpenGoogle: "Google'da Aç ↗",
     previewOpenDirect: "App / Sitede Aç ↗",
-    formPhraseLeft: "Salon Sahibine",
+    formPhraseLeft: "Sahibe",
     formPhraseStar: "✦",
-    formPhraseRight: "Doğrudan Talep",
+    formPhraseRight: "Talep",
     formSub:
       "Talebiniz salon sahibinin admin paneline ve seçtiğiniz WhatsApp/E-posta kanalına iletilir.",
     channelLabel: "Gönderim kanalı",
@@ -644,11 +688,13 @@ const UI_TEXT: Record<
     phonePlaceholder: "Telefon / WhatsApp (+994...)",
     messagePlaceholder: "Talebiniz, saat veya şube seçiminiz...",
     submitBtn: "Sahibe Gönder",
-    sentAlert: "Talebiniz salon sahibinin admin paneline düştü!",
-    historyPhraseLeft: "Gönderilen Talepler",
+    sentAlert: "Talebiniz admin paneline düştü!",
+    historyPhraseLeft: "Talep",
     historyPhraseStar: "✦",
     historyPhraseRight: "Geçmişi",
     historyEmpty: "Henüz talep gönderilmedi.",
+    quickSelectHint: "Forma seç",
+    conciergeHoursNote: "Her gün 09:00–21:30 · Admin panel senkronu",
     allBranches: "Tümü",
     totalLabel: "Toplam",
     answeredLabel: "Yanıtlı",
@@ -665,7 +711,7 @@ const UI_TEXT: Record<
     feedbackRating: "Puan",
     feedbackNote: "Yorumunuzu yazın...",
     feedbackSend: "Gönder",
-    feedbackSent: "Teşekkür ederiz! Yorumunuz kaydedildi ve sahibine iletildi.",
+    feedbackSent: "Teşekkür ederiz! Yorumunuz kaydedildi.",
     footerText: "© 2026 Rosēa Beauty & Wellness Atelier",
   },
 };
@@ -788,13 +834,13 @@ const SOCIAL_CHANNELS: SocialChannelItem[] = [
 ];
 
 const SPARKLE_STARS = [
-  { top: "12%", left: "6%", size: 10, delay: "0s" },
-  { top: "22%", left: "91%", size: 12, delay: "0.7s" },
-  { top: "38%", left: "3%", size: 9, delay: "1.4s" },
-  { top: "56%", left: "94%", size: 11, delay: "2.1s" },
-  { top: "74%", left: "8%", size: 10, delay: "1.1s" },
-  { top: "86%", left: "88%", size: 9, delay: "2.6s" },
-  { top: "48%", left: "50%", size: 8, delay: "1.8s" },
+  { top: "12%", left: "6%", size: 11, delay: "0s" },
+  { top: "22%", left: "91%", size: 13, delay: "0.7s" },
+  { top: "38%", left: "3%", size: 10, delay: "1.4s" },
+  { top: "56%", left: "94%", size: 12, delay: "2.1s" },
+  { top: "74%", left: "8%", size: 11, delay: "1.1s" },
+  { top: "86%", left: "88%", size: 10, delay: "2.6s" },
+  { top: "48%", left: "50%", size: 9, delay: "1.8s" },
 ];
 
 export default function ContactPage() {
@@ -840,6 +886,7 @@ export default function ContactPage() {
   const widgetRef = useRef<HTMLButtonElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
+  const burstTimersRef = useRef<Set<number>>(new Set());
   const widgetDragRef = useRef<{
     pointerId: number | null;
     startX: number;
@@ -903,16 +950,16 @@ export default function ContactPage() {
           const w = typeof window !== "undefined" ? window.innerWidth : 1280;
           const h = typeof window !== "undefined" ? window.innerHeight : 800;
           setWidgetPos({
-            x: Math.max(16, w - 108),
-            y: Math.min(Math.max(110, Math.round(h * 0.44)), h - 84),
+            x: Math.max(16, w - 118),
+            y: Math.min(Math.max(116, Math.round(h * 0.44)), h - 90),
           });
         }
       } else {
         const w = typeof window !== "undefined" ? window.innerWidth : 1280;
         const h = typeof window !== "undefined" ? window.innerHeight : 800;
         setWidgetPos({
-          x: Math.max(16, w - 108),
-          y: Math.min(Math.max(110, Math.round(h * 0.44)), h - 84),
+          x: Math.max(16, w - 118),
+          y: Math.min(Math.max(116, Math.round(h * 0.44)), h - 90),
         });
       }
     } catch {
@@ -949,6 +996,8 @@ export default function ContactPage() {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("rosea-inquiries-updated", onCustomUpdate);
       channelRef.current?.close();
+      burstTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+      burstTimersRef.current.clear();
     };
   }, []);
 
@@ -956,11 +1005,11 @@ export default function ContactPage() {
     const handleResize = () => {
       setWidgetPos((prev) => {
         if (!prev) return prev;
-        const maxX = Math.max(12, window.innerWidth - 96);
-        const maxY = Math.max(84, window.innerHeight - 64);
+        const maxX = Math.max(12, window.innerWidth - 108);
+        const maxY = Math.max(90, window.innerHeight - 70);
         return {
           x: Math.min(Math.max(12, prev.x), maxX),
-          y: Math.min(Math.max(84, prev.y), maxY),
+          y: Math.min(Math.max(90, prev.y), maxY),
         };
       });
     };
@@ -983,9 +1032,11 @@ export default function ContactPage() {
     const x = e.clientX;
     const y = e.clientY;
     setBursts((prev) => [...prev.slice(-16), { id, x, y }]);
-    setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setBursts((prev) => prev.filter((item) => item.id !== id));
+      burstTimersRef.current.delete(timer);
     }, 900);
+    burstTimersRef.current.add(timer);
   };
 
   const handleCardMove = (key: string, e: React.MouseEvent<HTMLElement>) => {
@@ -1097,7 +1148,8 @@ export default function ContactPage() {
     setSenderPhone("");
     setSenderMessage("");
     setSentNotice(true);
-    setTimeout(() => setSentNotice(false), 3600);
+    const noticeTimer = window.setTimeout(() => setSentNotice(false), 3600);
+    burstTimersRef.current.add(noticeTimer);
   };
 
   const handleOwnerReplySubmit = (id: string) => {
@@ -1136,13 +1188,13 @@ export default function ContactPage() {
       st.moved = true;
     }
     const rect = e.currentTarget.getBoundingClientRect();
-    const w = rect.width || 80;
-    const h = rect.height || 44;
+    const w = rect.width || 88;
+    const h = rect.height || 48;
     const maxX = Math.max(10, window.innerWidth - w - 10);
-    const maxY = Math.max(82, window.innerHeight - h - 10);
+    const maxY = Math.max(88, window.innerHeight - h - 10);
     setWidgetPos({
       x: Math.min(Math.max(10, st.originX + dx), maxX),
-      y: Math.min(Math.max(82, st.originY + dy), maxY),
+      y: Math.min(Math.max(88, st.originY + dy), maxY),
     });
   };
 
@@ -1173,6 +1225,8 @@ export default function ContactPage() {
     }
   };
 
+  const t = UI_TEXT[lang];
+
   const handleFeedbackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!feedbackText.trim()) return;
@@ -1184,8 +1238,8 @@ export default function ContactPage() {
     const record: OwnerReviewRecord = {
       id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       sourcePage: "/contact",
-      sourceLabel: "Əlaqələr",
-      clientName: clientName.trim() || "Anonim Müştəri",
+      sourceLabel: t.nav.contact,
+      clientName: clientName.trim() || t.anonymousClient,
       branchId: branchObj.id,
       branchName: branchObj.ownerBranch,
       rating,
@@ -1202,8 +1256,6 @@ export default function ContactPage() {
     setFeedbackText("");
   };
 
-  const t = UI_TEXT[lang];
-
   const filteredInquiries =
     historyFilter === "ALL"
       ? historyItems
@@ -1214,9 +1266,9 @@ export default function ContactPage() {
   ).length;
 
   const branchQuickCards = [
-    { key: "Port Baku", label: "Port Baku", phone: "+994 50 410 22 01" },
-    { key: "Nərimanov", label: "Nərimanov", phone: "+994 50 410 22 02" },
-    { key: "Gənclik", label: "Gənclik", phone: "+994 50 410 22 03" },
+    { key: "Port Baku", phone: "+994 50 410 22 01", hours: "09:00–21:00" },
+    { key: "Nərimanov", phone: "+994 50 410 22 02", hours: "09:30–21:00" },
+    { key: "Gənclik", phone: "+994 50 410 22 03", hours: "09:00–21:30" },
   ];
 
   const navLinks = [
@@ -1229,9 +1281,12 @@ export default function ContactPage() {
     { href: "/contact", label: t.nav.contact, tone: "nav-g-champagne", active: true },
   ];
 
+  const getBranchDisplayLabel = (key: string) =>
+    BRANCH_KEY_LABELS[key]?.[lang] || key;
+
   return (
     <div
-      className={`${cormorant.variable} ${greatVibes.variable} ${jakarta.variable}`}
+      className={`${cormorant.variable} ${greatVibes.variable} ${jakarta.variable} lang-${lang}`}
       onClickCapture={spawnBurst}
     >
       <style jsx global>{`
@@ -1265,8 +1320,15 @@ export default function ContactPage() {
           background-color: var(--emerald-deep);
           color: var(--champagne);
           font-family: var(--font-jakarta), sans-serif;
+          font-size: 17px;
           overflow-x: hidden;
           -webkit-font-smoothing: antialiased;
+        }
+
+        .lang-ru .rosea-nav-link {
+          font-size: 1.14rem;
+          padding: 0 11px;
+          letter-spacing: -0.1px;
         }
 
         .burst-layer {
@@ -1278,10 +1340,10 @@ export default function ContactPage() {
 
         .burst-ring {
           position: fixed;
-          width: 24px;
-          height: 24px;
-          margin-left: -12px;
-          margin-top: -12px;
+          width: 26px;
+          height: 26px;
+          margin-left: -13px;
+          margin-top: -13px;
           border-radius: 999px;
           border: 2px solid var(--gold-soft);
           box-shadow: 0 0 22px rgba(230, 202, 148, 0.85),
@@ -1291,10 +1353,10 @@ export default function ContactPage() {
 
         .burst-ring-halo {
           position: fixed;
-          width: 14px;
-          height: 14px;
-          margin-left: -7px;
-          margin-top: -7px;
+          width: 16px;
+          height: 16px;
+          margin-left: -8px;
+          margin-top: -8px;
           border-radius: 999px;
           border: 1.5px dashed var(--gold-cream);
           animation: burstHaloAnim 0.92s cubic-bezier(0.14, 0.9, 0.25, 1) forwards;
@@ -1302,21 +1364,21 @@ export default function ContactPage() {
 
         .burst-star {
           position: fixed;
-          font-size: 1.15rem;
+          font-size: 1.3rem;
           color: var(--gold-cream);
           text-shadow: 0 0 14px rgba(230, 202, 148, 0.95);
           transform: translate(-50%, -50%);
           animation: burstStarAnim 0.9s cubic-bezier(0.14, 0.9, 0.25, 1) forwards;
         }
 
-        .burst-star.b1 { --tx: -52px; --ty: -46px; --rot: -180deg; }
-        .burst-star.b2 { --tx: 54px; --ty: -42px; --rot: 185deg; }
-        .burst-star.b3 { --tx: -48px; --ty: 50px; --rot: -195deg; }
-        .burst-star.b4 { --tx: 50px; --ty: 50px; --rot: 195deg; }
-        .burst-star.b5 { --tx: 0px; --ty: -66px; --rot: 240deg; }
-        .burst-star.b6 { --tx: 0px; --ty: 64px; --rot: -220deg; }
-        .burst-star.b7 { --tx: -68px; --ty: 4px; --rot: -165deg; }
-        .burst-star.b8 { --tx: 68px; --ty: 6px; --rot: 165deg; }
+        .burst-star.b1 { --tx: -56px; --ty: -48px; --rot: -180deg; }
+        .burst-star.b2 { --tx: 58px; --ty: -44px; --rot: 185deg; }
+        .burst-star.b3 { --tx: -52px; --ty: 54px; --rot: -195deg; }
+        .burst-star.b4 { --tx: 54px; --ty: 54px; --rot: 195deg; }
+        .burst-star.b5 { --tx: 0px; --ty: -70px; --rot: 240deg; }
+        .burst-star.b6 { --tx: 0px; --ty: 68px; --rot: -220deg; }
+        .burst-star.b7 { --tx: -72px; --ty: 4px; --rot: -165deg; }
+        .burst-star.b8 { --tx: 72px; --ty: 6px; --rot: 165deg; }
 
         @keyframes burstRingAnim {
           0% { transform: scale(0.25); opacity: 1; }
@@ -1405,37 +1467,44 @@ export default function ContactPage() {
           top: 0;
           left: 0;
           width: 100%;
-          z-index: 90;
+          height: 68px;
+          z-index: 120;
           background: rgba(24, 58, 50, 0.96);
           backdrop-filter: blur(14px);
           border-bottom: 1px solid rgba(198, 164, 103, 0.36);
-          padding: 14px 3.5%;
+          padding: 0 3%;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
+          gap: 10px;
           box-shadow: 0 8px 26px rgba(0, 0, 0, 0.24);
+          overflow: visible;
         }
 
         .rosea-brand {
           font-family: var(--font-great-vibes), cursive;
-          font-size: 2.35rem;
+          font-size: 2.45rem;
           color: var(--champagne);
           text-decoration: none;
           line-height: 1;
           white-space: nowrap;
+          flex-shrink: 0;
           transition: transform 0.3s ease;
         }
 
         .rosea-brand:hover { transform: scale(1.06); }
         .rosea-brand span { color: var(--gold); }
 
+        .rosea-nav {
+          min-width: 0;
+        }
+
         .rosea-nav ul {
           list-style: none;
           display: flex;
           align-items: center;
-          gap: 10px;
-          flex-wrap: wrap;
+          gap: 6px;
+          flex-wrap: nowrap;
         }
 
         .rosea-nav-link {
@@ -1443,17 +1512,18 @@ export default function ContactPage() {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 6px;
+          gap: 5px;
+          height: 40px;
           text-decoration: none;
           font-family: var(--font-cormorant), serif;
-          font-size: 1.08rem;
+          font-size: 1.24rem;
           font-weight: 700;
-          letter-spacing: 0.3px;
-          padding: 6px 14px;
+          letter-spacing: 0.2px;
+          padding: 0 13px;
           border-radius: 999px;
           white-space: nowrap;
           background: rgba(249, 247, 242, 0.04);
-          border: 1px solid rgba(198, 164, 103, 0.26);
+          border: 1px solid rgba(198, 164, 103, 0.28);
           transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
@@ -1478,40 +1548,50 @@ export default function ContactPage() {
         }
 
         .active-nav-star {
-          font-size: 0.72rem;
+          font-size: 0.85rem;
           line-height: 1;
           color: var(--emerald-deep);
+          flex-shrink: 0;
           animation: starPulse 2.4s ease-in-out infinite;
         }
 
         .rosea-actions {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 8px;
           flex-shrink: 0;
+          position: relative;
+          z-index: 150;
         }
 
-        .lang-wrap { position: relative; }
+        .lang-wrap {
+          position: relative;
+          z-index: 160;
+        }
 
         .lang-btn {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
-          background: linear-gradient(135deg, rgba(17, 42, 36, 0.95), rgba(24, 58, 50, 0.95));
-          border: 1px solid rgba(230, 202, 148, 0.45);
+          justify-content: center;
+          gap: 5px;
+          height: 38px;
+          min-width: 72px;
+          background: linear-gradient(135deg, rgba(17, 42, 36, 0.98), rgba(24, 58, 50, 0.98));
+          border: 1px solid rgba(230, 202, 148, 0.55);
           border-radius: 999px;
           color: var(--gold-soft);
           font-weight: 700;
-          font-size: 0.78rem;
-          letter-spacing: 0.8px;
-          padding: 6px 12px;
+          font-size: 0.98rem;
+          letter-spacing: 0.6px;
+          padding: 0 13px;
           cursor: pointer;
+          white-space: nowrap;
           transition: all 0.25s ease;
         }
 
         .lang-btn:hover {
           transform: translateY(-1px);
-          border-color: var(--gold-soft);
+          border-color: var(--gold-cream);
           color: #fff3d6;
         }
 
@@ -1520,47 +1600,54 @@ export default function ContactPage() {
           top: calc(100% + 8px);
           right: 0;
           min-width: 78px;
-          background: rgba(17, 42, 36, 0.98);
-          border: 1px solid rgba(230, 202, 148, 0.45);
+          background: rgba(17, 42, 36, 0.99);
+          border: 1.5px solid rgba(230, 202, 148, 0.6);
           border-radius: 14px;
           padding: 6px;
           display: flex;
           flex-direction: column;
           gap: 3px;
-          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.42);
-          z-index: 120;
+          box-shadow: 0 16px 34px rgba(0, 0, 0, 0.52);
+          z-index: 260;
         }
 
         .lang-item {
           border: none;
           background: transparent;
           color: var(--champagne);
-          font-weight: 600;
-          font-size: 0.78rem;
-          padding: 6px 10px;
+          font-weight: 700;
+          font-size: 0.96rem;
+          padding: 7px 12px;
           border-radius: 9px;
-          text-align: center;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           cursor: pointer;
+          white-space: nowrap;
         }
 
         .lang-item:hover {
-          background: rgba(198, 164, 103, 0.16);
+          background: rgba(198, 164, 103, 0.18);
           color: var(--gold-soft);
         }
 
         .lang-item.selected {
-          background: rgba(198, 164, 103, 0.24);
+          background: rgba(198, 164, 103, 0.28);
           color: #fff2d4;
           font-weight: 700;
         }
 
         .account-pill {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          height: 38px;
           text-decoration: none;
-          font-size: 0.84rem;
+          font-size: 1.02rem;
           font-weight: 700;
           color: var(--emerald);
           background: var(--gold-soft);
-          padding: 6px 14px;
+          padding: 0 15px;
           border-radius: 999px;
           white-space: nowrap;
           transition: transform 0.25s ease, background 0.25s ease;
@@ -1576,26 +1663,27 @@ export default function ContactPage() {
           background: var(--emerald-deep);
           border: 1px solid rgba(198, 164, 103, 0.5);
           border-radius: 8px;
-          padding: 4px 10px;
-          font-size: 1.2rem;
+          padding: 5px 11px;
+          font-size: 1.35rem;
           color: var(--gold-soft);
           cursor: pointer;
         }
 
         .atelier-shimmer-hero {
           position: relative;
-          display: inline-block;
+          display: block;
           font-family: var(--font-great-vibes), cursive;
-          font-size: clamp(2.55rem, 4.6vw, 3.9rem);
+          font-size: clamp(3.3rem, 5.5vw, 4.85rem);
           font-weight: 400;
           line-height: 1.15;
-          padding: 0 16px 10px;
+          padding: 0 14px 8px;
           background: linear-gradient(115deg, #f9f7f2 0%, #fff2d4 28%, #e6ca94 52%, #c6a467 76%, #fff6de 100%);
           background-size: 220% auto;
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           filter: drop-shadow(0 3px 14px rgba(230, 202, 148, 0.35));
           animation: goldShimmerWave 5s ease-in-out infinite;
+          overflow-wrap: anywhere;
         }
 
         .atelier-shimmer-hero::after {
@@ -1610,18 +1698,22 @@ export default function ContactPage() {
 
         .atelier-shimmer-sec {
           position: relative;
-          display: inline-block;
+          display: inline-flex;
+          align-items: center;
+          flex-wrap: nowrap;
+          max-width: 100%;
           font-family: var(--font-great-vibes), cursive;
-          font-size: clamp(2.15rem, 3.8vw, 3.1rem);
+          font-size: clamp(2.75rem, 4.4vw, 3.85rem);
           font-weight: 400;
-          line-height: 1.15;
-          padding: 0 14px 8px;
+          line-height: 1.12;
+          padding: 0 10px 6px;
           background: linear-gradient(115deg, #f9f7f2 0%, #ebd098 30%, #c6a467 52%, #fff2d4 75%, #e6ca94 100%);
           background-size: 220% auto;
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           filter: drop-shadow(0 2px 12px rgba(230, 202, 148, 0.28));
           animation: goldShimmerWave 5s ease-in-out infinite;
+          white-space: nowrap;
         }
 
         .atelier-shimmer-sec::after {
@@ -1636,25 +1728,29 @@ export default function ContactPage() {
 
         .atelier-shimmer-dark {
           position: relative;
-          display: inline-block;
+          display: inline-flex;
+          align-items: center;
+          flex-wrap: nowrap;
+          max-width: 100%;
           font-family: var(--font-great-vibes), cursive;
-          font-size: clamp(2rem, 3.4vw, 2.85rem);
+          font-size: clamp(2.5rem, 3.9vw, 3.5rem);
           font-weight: 400;
-          line-height: 1.15;
-          padding: 0 12px 8px;
+          line-height: 1.12;
+          padding: 0 8px 6px;
           background: linear-gradient(115deg, #183a32 0%, #8d6620 30%, #c6a467 54%, #1e463c 78%, #183a32 100%);
           background-size: 220% auto;
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
           animation: goldShimmerWave 5s ease-in-out infinite;
+          white-space: nowrap;
         }
 
         .star-ornament {
           font-family: var(--font-cormorant), serif;
           -webkit-text-fill-color: var(--gold);
           color: var(--gold);
-          font-size: 0.58em;
-          margin: 0 10px;
+          font-size: 0.6em;
+          margin: 0 7px;
           display: inline-block;
           vertical-align: middle;
           animation: starPulse 2.8s ease-in-out infinite;
@@ -1664,8 +1760,8 @@ export default function ContactPage() {
           font-family: var(--font-cormorant), serif;
           -webkit-text-fill-color: var(--gold-soft);
           color: var(--gold-soft);
-          font-size: 0.58em;
-          margin: 0 10px;
+          font-size: 0.6em;
+          margin: 0 7px;
           display: inline-block;
           vertical-align: middle;
           animation: starPulse 2.8s ease-in-out infinite;
@@ -1679,7 +1775,7 @@ export default function ContactPage() {
             radial-gradient(circle at 86% 24%, rgba(198, 164, 103, 0.28), transparent 48%),
             radial-gradient(circle at 50% 85%, rgba(222, 193, 136, 0.18), transparent 54%),
             linear-gradient(160deg, var(--emerald-rich) 0%, var(--emerald) 48%, var(--emerald-deep) 100%);
-          padding-top: 84px;
+          padding-top: 68px;
         }
 
         .ambient-orb {
@@ -1692,16 +1788,16 @@ export default function ContactPage() {
         }
 
         .ambient-orb.one {
-          width: 340px;
-          height: 340px;
+          width: 360px;
+          height: 360px;
           top: 15%;
           left: 4%;
           background: radial-gradient(circle, rgba(230, 202, 148, 0.26), transparent 72%);
         }
 
         .ambient-orb.two {
-          width: 400px;
-          height: 400px;
+          width: 420px;
+          height: 420px;
           bottom: 12%;
           right: 4%;
           background: radial-gradient(circle, rgba(198, 164, 103, 0.28), transparent 72%);
@@ -1721,12 +1817,12 @@ export default function ContactPage() {
         .contact-main {
           position: relative;
           z-index: 1;
-          max-width: 1260px;
+          max-width: 1340px;
           margin: 0 auto;
-          padding: 28px 4% 68px;
+          padding: 26px 4% 64px;
           display: flex;
           flex-direction: column;
-          gap: 36px;
+          gap: 32px;
           animation: fadeUpSoft 0.45s ease both;
         }
 
@@ -1735,15 +1831,16 @@ export default function ContactPage() {
           --gy: 50%;
           position: relative;
           overflow: hidden;
+          min-width: 0;
           background: linear-gradient(145deg, rgba(30, 70, 60, 0.96) 0%, rgba(17, 42, 36, 0.98) 100%);
           color: var(--champagne);
           border: 1.5px solid rgba(230, 202, 148, 0.75);
           border-radius: 26px;
-          padding: 32px 34px;
+          padding: 28px 32px;
           display: grid;
           grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
           align-items: center;
-          gap: 28px;
+          gap: 24px;
           box-shadow: 0 24px 52px rgba(0, 0, 0, 0.36), 0 0 34px rgba(222, 193, 136, 0.22);
           will-change: transform;
         }
@@ -1784,30 +1881,34 @@ export default function ContactPage() {
         .champagne-panel > * {
           position: relative;
           z-index: 3;
+          min-width: 0;
         }
 
         .hero-eyebrow {
-          font-size: 0.74rem;
+          font-size: 0.98rem;
           font-weight: 700;
-          letter-spacing: 2.6px;
+          letter-spacing: 2.2px;
           text-transform: uppercase;
           color: var(--gold-soft);
-          margin-bottom: 8px;
+          margin-bottom: 6px;
+          line-height: 1.35;
+          overflow-wrap: anywhere;
         }
 
         .hero-sub {
-          font-size: 0.9rem;
-          line-height: 1.65;
+          font-size: 1.15rem;
+          line-height: 1.64;
           color: var(--champagne);
-          opacity: 0.92;
-          margin-top: 10px;
-          max-width: 660px;
+          opacity: 0.95;
+          margin-top: 9px;
+          max-width: 700px;
+          overflow-wrap: anywhere;
         }
 
         .owner-badges {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 14px;
+          gap: 12px;
           width: 100%;
         }
 
@@ -1817,12 +1918,13 @@ export default function ContactPage() {
           color: var(--champagne);
           border: 1px solid rgba(230, 202, 148, 0.68);
           border-radius: 18px;
-          padding: 16px 18px;
+          padding: 13px 15px;
+          min-height: 86px;
+          min-width: 0;
           display: flex;
           flex-direction: column;
           justify-content: center;
           gap: 4px;
-          min-height: 86px;
           box-shadow: 0 12px 24px rgba(0, 0, 0, 0.24);
           transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
         }
@@ -1839,12 +1941,15 @@ export default function ContactPage() {
           justify-content: space-between;
           gap: 12px;
           flex-wrap: wrap;
-          margin-bottom: 18px;
+          margin-bottom: 16px;
+          min-width: 0;
         }
 
         .sec-sub {
-          font-size: 0.86rem;
+          font-size: 1.14rem;
           color: var(--sand-gold);
+          min-width: 0;
+          overflow-wrap: anywhere;
         }
 
         .branches-grid {
@@ -1858,15 +1963,16 @@ export default function ContactPage() {
           --gy: 50%;
           position: relative;
           overflow: hidden;
+          min-width: 0;
           background: linear-gradient(155deg, rgba(249, 247, 242, 0.97), rgba(223, 208, 176, 0.92));
           color: var(--ink-on-champagne);
-          border: 1.5px solid rgba(198, 164, 103, 0.7);
+          border: 1.5px solid rgba(198, 164, 103, 0.72);
           border-radius: 22px;
-          padding: 22px;
+          padding: 20px 22px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          gap: 16px;
+          gap: 14px;
           cursor: pointer;
           box-shadow: 0 16px 34px rgba(0, 0, 0, 0.28);
           will-change: transform;
@@ -1883,43 +1989,49 @@ export default function ContactPage() {
 
         .branch-clear-name {
           font-family: var(--font-cormorant), serif;
-          font-size: 1.6rem;
+          font-size: 2.02rem;
           font-weight: 700;
           font-style: italic;
           color: var(--emerald);
           line-height: 1.15;
+          overflow-wrap: anywhere;
         }
 
         .branch-district-pill {
           display: inline-block;
-          font-size: 0.72rem;
+          max-width: 100%;
+          font-size: 0.96rem;
           font-weight: 700;
           color: var(--champagne);
           background: linear-gradient(135deg, var(--emerald), var(--emerald-rich));
           border: 1px solid rgba(222, 193, 136, 0.55);
-          padding: 3px 11px;
+          padding: 4px 12px;
           border-radius: 999px;
           margin-top: 6px;
+          line-height: 1.25;
+          overflow-wrap: anywhere;
         }
 
         .branch-meta {
-          font-size: 0.84rem;
+          font-size: 1.07rem;
           color: var(--ink-muted-champagne);
           line-height: 1.58;
+          overflow-wrap: anywhere;
         }
 
         .map-pill-btn {
-          font-size: 0.78rem;
+          font-size: 1rem;
           font-weight: 700;
           color: var(--champagne);
           background: linear-gradient(135deg, var(--emerald), var(--emerald-rich));
           border: 1px solid rgba(222, 193, 136, 0.72);
-          padding: 6px 12px;
-          border-radius: 11px;
+          padding: 7px 14px;
+          border-radius: 12px;
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          width: fit-content;
+          max-width: 100%;
+          line-height: 1.25;
           transition: transform 0.22s ease, box-shadow 0.22s ease;
         }
 
@@ -1941,11 +2053,12 @@ export default function ContactPage() {
           color: var(--emerald-deep);
           border-radius: 999px;
           padding: 7px 14px;
-          font-size: 0.78rem;
+          font-size: 0.96rem;
           font-weight: 700;
           display: inline-flex;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
+          white-space: nowrap;
           cursor: pointer;
           transition: transform 0.22s ease, box-shadow 0.22s ease;
         }
@@ -1962,11 +2075,12 @@ export default function ContactPage() {
           color: var(--emerald);
           border-radius: 999px;
           padding: 7px 14px;
-          font-size: 0.78rem;
+          font-size: 0.96rem;
           font-weight: 700;
           display: inline-flex;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
+          white-space: nowrap;
           cursor: pointer;
           transition: transform 0.22s ease, background 0.22s ease;
         }
@@ -1987,15 +2101,16 @@ export default function ContactPage() {
           --gy: 50%;
           position: relative;
           overflow: hidden;
+          min-width: 0;
           background: linear-gradient(155deg, var(--emerald-rich), var(--emerald-deep));
           color: var(--champagne);
           border: 1.5px solid rgba(198, 164, 103, 0.62);
           border-radius: 20px;
-          padding: 18px 20px;
+          padding: 16px 18px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          gap: 14px;
+          gap: 12px;
           box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
           will-change: transform;
         }
@@ -2011,18 +2126,19 @@ export default function ContactPage() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
+          gap: 10px;
           cursor: pointer;
+          min-width: 0;
         }
 
         .social-icon-badge {
-          width: 44px;
-          height: 44px;
+          width: 42px;
+          height: 42px;
           border-radius: 999px;
           background: linear-gradient(135deg, var(--gold), var(--gold-soft));
           color: var(--emerald-deep);
           font-weight: 700;
-          font-size: 1.15rem;
+          font-size: 1.28rem;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -2039,7 +2155,7 @@ export default function ContactPage() {
         .social-actions-row {
           display: flex;
           align-items: center;
-          gap: 7px;
+          gap: 6px;
           flex-wrap: wrap;
         }
 
@@ -2050,11 +2166,12 @@ export default function ContactPage() {
           color: var(--emerald-deep);
           border-radius: 999px;
           padding: 6px 11px;
-          font-size: 0.72rem;
+          font-size: 0.9rem;
           font-weight: 700;
           display: inline-flex;
           align-items: center;
-          gap: 4px;
+          gap: 3px;
+          white-space: nowrap;
           cursor: pointer;
           transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
@@ -2071,11 +2188,12 @@ export default function ContactPage() {
           color: var(--gold-soft);
           border-radius: 999px;
           padding: 6px 11px;
-          font-size: 0.72rem;
+          font-size: 0.9rem;
           font-weight: 700;
           display: inline-flex;
           align-items: center;
-          gap: 4px;
+          gap: 3px;
+          white-space: nowrap;
           cursor: pointer;
           transition: transform 0.2s ease, background 0.2s ease;
         }
@@ -2099,12 +2217,13 @@ export default function ContactPage() {
         }
 
         .preview-highlight-item {
-          padding: 9px 12px;
+          padding: 10px 13px;
           border-radius: 12px;
           background: rgba(249, 247, 242, 0.08);
           border: 1px solid rgba(230, 202, 148, 0.35);
-          font-size: 0.82rem;
+          font-size: 1.04rem;
           color: var(--champagne);
+          overflow-wrap: anywhere;
         }
 
         .preview-modal-actions {
@@ -2115,8 +2234,8 @@ export default function ContactPage() {
 
         .lower-split {
           display: grid;
-          grid-template-columns: 1.12fr 0.88fr;
-          gap: 22px;
+          grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+          gap: 20px;
           align-items: stretch;
         }
 
@@ -2125,11 +2244,12 @@ export default function ContactPage() {
           --gy: 50%;
           position: relative;
           overflow: hidden;
+          min-width: 0;
           background: linear-gradient(155deg, var(--emerald-rich), var(--emerald-deep));
           color: var(--champagne);
           border: 1.5px solid rgba(198, 164, 103, 0.75);
           border-radius: 24px;
-          padding: 26px;
+          padding: 24px 26px;
           box-shadow: 0 20px 44px rgba(0, 0, 0, 0.36);
           display: flex;
           flex-direction: column;
@@ -2141,6 +2261,7 @@ export default function ContactPage() {
           --gy: 50%;
           position: relative;
           overflow: hidden;
+          min-width: 0;
           background: linear-gradient(155deg, rgba(249, 247, 242, 0.98), rgba(223, 208, 176, 0.92));
           color: var(--ink-on-champagne);
           border: 1.5px solid rgba(198, 164, 103, 0.75);
@@ -2163,7 +2284,8 @@ export default function ContactPage() {
         .history-kpis {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 7px;
+          flex-wrap: wrap;
         }
 
         .history-kpi-pill {
@@ -2171,9 +2293,10 @@ export default function ContactPage() {
           color: var(--gold-soft);
           border: 1px solid rgba(198, 164, 103, 0.65);
           border-radius: 999px;
-          padding: 4px 11px;
-          font-size: 0.74rem;
+          padding: 4px 12px;
+          font-size: 0.94rem;
           font-weight: 700;
+          white-space: nowrap;
         }
 
         .history-filter-row {
@@ -2187,9 +2310,10 @@ export default function ContactPage() {
           background: rgba(24, 58, 50, 0.08);
           color: var(--emerald);
           border-radius: 999px;
-          padding: 4px 11px;
-          font-size: 0.74rem;
+          padding: 5px 12px;
+          font-size: 0.94rem;
           font-weight: 700;
+          white-space: nowrap;
           cursor: pointer;
           transition: all 0.2s ease;
         }
@@ -2204,8 +2328,9 @@ export default function ContactPage() {
           flex: 1;
           display: flex;
           flex-direction: column;
-          justify-content: space-between;
+          justify-content: flex-start;
           gap: 10px;
+          min-height: 0;
         }
 
         .branch-quick-grid {
@@ -2219,7 +2344,8 @@ export default function ContactPage() {
           color: var(--champagne);
           border: 1px solid rgba(198, 164, 103, 0.6);
           border-radius: 14px;
-          padding: 10px;
+          padding: 11px;
+          min-width: 0;
           display: flex;
           flex-direction: column;
           gap: 3px;
@@ -2232,21 +2358,50 @@ export default function ContactPage() {
         }
 
         .branch-quick-title {
-          font-size: 0.78rem;
+          font-size: 1rem;
           font-weight: 700;
           color: var(--gold-soft);
+          line-height: 1.25;
         }
 
         .branch-quick-sub {
-          font-size: 0.72rem;
+          font-size: 0.9rem;
           color: var(--sand-gold);
+          line-height: 1.25;
+        }
+
+        .branch-quick-hours {
+          font-size: 0.85rem;
+          color: var(--champagne);
+          opacity: 0.9;
+          line-height: 1.25;
+        }
+
+        .branch-quick-tag {
+          font-size: 0.84rem;
+          font-weight: 700;
+          color: var(--gold-cream);
+          margin-top: 2px;
+          line-height: 1.25;
+        }
+
+        .history-concierge-strip {
+          background: rgba(24, 58, 50, 0.08);
+          border: 1px dashed rgba(24, 58, 50, 0.28);
+          border-radius: 12px;
+          padding: 8px 12px;
+          font-size: 0.94rem;
+          font-weight: 600;
+          color: var(--emerald);
+          text-align: center;
+          line-height: 1.35;
         }
 
         .fancy-label {
           display: block;
-          font-size: 0.74rem;
+          font-size: 0.98rem;
           font-weight: 700;
-          letter-spacing: 0.5px;
+          letter-spacing: 0.4px;
           color: var(--gold-soft);
           margin-bottom: 6px;
         }
@@ -2255,12 +2410,13 @@ export default function ContactPage() {
         .fancy-select,
         .fancy-textarea {
           width: 100%;
+          min-width: 0;
           background: rgba(17, 42, 36, 0.82);
           color: var(--champagne);
           border: 1px solid rgba(222, 193, 136, 0.48);
           border-radius: 14px;
-          padding: 11px 14px;
-          font-size: 0.86rem;
+          padding: 10px 14px;
+          font-size: 1.06rem;
           font-weight: 500;
           outline: none;
           transition: border-color 0.22s ease, box-shadow 0.22s ease;
@@ -2284,9 +2440,10 @@ export default function ContactPage() {
           background: rgba(249, 247, 242, 0.08);
           color: var(--champagne);
           border-radius: 999px;
-          padding: 7px 15px;
-          font-size: 0.78rem;
+          padding: 7px 14px;
+          font-size: 0.95rem;
           font-weight: 700;
+          white-space: nowrap;
           cursor: pointer;
           transition: transform 0.2s ease, background 0.2s ease;
         }
@@ -2308,8 +2465,9 @@ export default function ContactPage() {
           color: var(--emerald-deep);
           border-radius: 999px;
           padding: 10px 22px;
-          font-size: 0.84rem;
+          font-size: 1.04rem;
           font-weight: 700;
+          white-space: nowrap;
           cursor: pointer;
           box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28), 0 0 18px rgba(230, 202, 148, 0.4);
           transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
@@ -2334,10 +2492,11 @@ export default function ContactPage() {
         }
 
         .status-tag {
-          font-size: 0.68rem;
+          font-size: 0.88rem;
           font-weight: 700;
-          padding: 2px 9px;
+          padding: 2px 10px;
           border-radius: 999px;
+          white-space: nowrap;
         }
 
         .status-tag.pending {
@@ -2360,12 +2519,13 @@ export default function ContactPage() {
 
         .reply-mini-input {
           flex: 1;
+          min-width: 0;
           background: rgba(249, 247, 242, 0.1);
           color: var(--champagne);
           border: 1px solid rgba(230, 202, 148, 0.42);
-          border-radius: 10px;
-          padding: 6px 10px;
-          font-size: 0.78rem;
+          border-radius: 11px;
+          padding: 7px 11px;
+          font-size: 0.96rem;
           outline: none;
         }
 
@@ -2373,46 +2533,49 @@ export default function ContactPage() {
           border: 1px solid var(--gold-soft);
           background: linear-gradient(135deg, var(--gold-soft), var(--gold));
           color: var(--emerald-deep);
-          border-radius: 10px;
-          padding: 6px 12px;
-          font-size: 0.76rem;
+          border-radius: 11px;
+          padding: 7px 14px;
+          font-size: 0.96rem;
           font-weight: 700;
           cursor: pointer;
           white-space: nowrap;
         }
 
         .owner-bridge-bar {
+          margin-top: auto;
           background: linear-gradient(135deg, var(--emerald), var(--emerald-deep));
           border: 1px solid rgba(198, 164, 103, 0.68);
-          border-radius: 15px;
+          border-radius: 14px;
           padding: 11px 14px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
+          gap: 8px;
           flex-wrap: wrap;
         }
 
         .bridge-pill-link {
           text-decoration: none;
-          font-size: 0.75rem;
+          font-size: 0.96rem;
           font-weight: 700;
-          padding: 6px 12px;
+          padding: 6px 13px;
           border-radius: 999px;
           background: linear-gradient(135deg, var(--gold-pale), var(--gold-soft));
           color: var(--emerald-deep);
           border: 1px solid var(--gold-cream);
+          white-space: nowrap;
         }
 
         .bridge-ghost-link {
           text-decoration: none;
-          font-size: 0.75rem;
+          font-size: 0.96rem;
           font-weight: 700;
-          padding: 6px 12px;
+          padding: 6px 13px;
           border-radius: 999px;
           background: rgba(249, 247, 242, 0.1);
           color: var(--gold-soft);
           border: 1px solid rgba(230, 202, 148, 0.5);
+          white-space: nowrap;
         }
 
         .floating-review-btn {
@@ -2421,7 +2584,7 @@ export default function ContactPage() {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          padding: 10px 18px;
+          padding: 10px 19px;
           border-radius: 999px;
           border: 1.5px solid var(--gold-soft);
           background: linear-gradient(
@@ -2432,9 +2595,10 @@ export default function ContactPage() {
           );
           color: var(--emerald-deep);
           font-family: var(--font-cormorant), serif;
-          font-size: 1.05rem;
+          font-size: 1.38rem;
           font-weight: 700;
           letter-spacing: 0.4px;
+          white-space: nowrap;
           cursor: grab;
           touch-action: none;
           user-select: none;
@@ -2459,20 +2623,20 @@ export default function ContactPage() {
         .feedback-modal-backdrop {
           position: fixed;
           inset: 0;
-          z-index: 200;
+          z-index: 220;
           background: rgba(17, 42, 36, 0.74);
           backdrop-filter: blur(6px);
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 20px;
+          padding: 18px;
           animation: popIn 0.2s ease;
         }
 
         .feedback-box {
           position: relative;
           width: 100%;
-          max-width: 600px;
+          max-width: 690px;
           max-height: 88vh;
           overflow-y: auto;
           background: linear-gradient(
@@ -2481,24 +2645,24 @@ export default function ContactPage() {
             rgba(17, 42, 36, 0.99) 100%
           );
           color: var(--champagne-warm);
-          border: 1.5px solid rgba(198, 164, 103, 0.72);
+          border: 1.5px solid rgba(198, 164, 103, 0.75);
           border-radius: 24px;
-          padding: 28px 30px;
-          box-shadow: 0 24px 54px rgba(0, 0, 0, 0.5);
-          animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+          padding: 25px 28px 23px;
+          box-shadow: 0 22px 50px rgba(0, 0, 0, 0.52);
+          animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .close-modal-btn {
           position: absolute;
-          top: 18px;
-          right: 18px;
+          top: 14px;
+          right: 14px;
           width: 34px;
           height: 34px;
           border-radius: 50%;
           border: 1px solid rgba(198, 164, 103, 0.55);
-          background: rgba(223, 208, 176, 0.1);
+          background: rgba(223, 208, 176, 0.12);
           color: var(--sand-gold);
-          font-size: 1rem;
+          font-size: 1.04rem;
           font-weight: 700;
           cursor: pointer;
           transition: all 0.22s ease;
@@ -2512,35 +2676,39 @@ export default function ContactPage() {
 
         .feedback-title {
           font-family: var(--font-cormorant), serif;
-          font-size: 1.9rem;
+          font-size: 2.55rem;
           font-weight: 700;
           color: var(--gold);
-          margin-bottom: 4px;
-          padding-right: 36px;
+          margin-bottom: 5px;
+          padding-right: 40px;
+          line-height: 1.12;
+          overflow-wrap: anywhere;
         }
 
         .feedback-desc {
-          font-size: 0.88rem;
+          font-size: 1.14rem;
+          line-height: 1.48;
           color: var(--sand-gold);
-          margin-bottom: 18px;
+          margin-bottom: 14px;
+          overflow-wrap: anywhere;
         }
 
         .feedback-form {
           display: grid;
           grid-template-columns: 1fr;
-          gap: 15px;
+          gap: 12px;
         }
 
         .field-col {
           display: flex;
           flex-direction: column;
-          gap: 7px;
+          gap: 6px;
         }
 
         .field-lbl {
-          font-size: 0.74rem;
+          font-size: 1rem;
           font-weight: 700;
-          letter-spacing: 0.7px;
+          letter-spacing: 0.6px;
           text-transform: uppercase;
           color: var(--sand-gold);
         }
@@ -2558,17 +2726,22 @@ export default function ContactPage() {
           padding: 10px 14px;
           color: var(--emerald-deep);
           font-family: var(--font-jakarta), sans-serif;
-          font-size: 0.88rem;
+          font-size: 1.12rem;
           font-weight: 600;
           outline: none;
         }
 
         .field-area {
-          min-height: 88px;
+          min-height: 86px;
           resize: vertical;
         }
 
-        .branch-selector-grid,
+        .branch-selector-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+        }
+
         .stars-group {
           display: flex;
           flex-wrap: wrap;
@@ -2577,13 +2750,15 @@ export default function ContactPage() {
 
         .branch-choice-btn,
         .star-chip {
-          padding: 8px 15px;
+          padding: 8px 14px;
           border-radius: 999px;
           border: 1px solid var(--gold-soft);
           background: var(--sand-gold);
           color: var(--emerald-deep);
-          font-size: 0.82rem;
+          font-size: 1.04rem;
           font-weight: 700;
+          white-space: nowrap;
+          text-align: center;
           cursor: pointer;
           transition: all 0.22s ease;
         }
@@ -2591,18 +2766,19 @@ export default function ContactPage() {
         .branch-choice-btn.active,
         .star-chip.active {
           background: linear-gradient(135deg, var(--gold-soft), var(--gold));
-          box-shadow: 0 6px 16px rgba(198, 164, 103, 0.42);
+          box-shadow: 0 5px 14px rgba(198, 164, 103, 0.38);
         }
 
         .send-btn {
           justify-self: start;
-          padding: 11px 28px;
+          padding: 10px 26px;
           border-radius: 999px;
           border: none;
           background: linear-gradient(135deg, var(--gold-soft), var(--gold));
           color: var(--emerald-deep);
-          font-size: 0.88rem;
+          font-size: 1.12rem;
           font-weight: 700;
+          white-space: nowrap;
           cursor: pointer;
         }
 
@@ -2612,7 +2788,7 @@ export default function ContactPage() {
           color: var(--champagne-warm);
           border-radius: 12px;
           padding: 10px 14px;
-          font-size: 0.86rem;
+          font-size: 1.06rem;
         }
 
         .rosea-footer {
@@ -2621,13 +2797,13 @@ export default function ContactPage() {
           border-top: 1px solid rgba(198, 164, 103, 0.45);
           background: var(--emerald-deep);
           color: var(--sand-gold);
-          padding: 20px 4%;
+          padding: 19px 4%;
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 14px;
           flex-wrap: wrap;
-          font-size: 0.82rem;
+          font-size: 1.04rem;
         }
 
         .rosea-footer-group {
@@ -2640,7 +2816,7 @@ export default function ContactPage() {
         .rosea-footer-social-item {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
+          gap: 7px;
         }
 
         .rosea-footer-social-item a,
@@ -2651,8 +2827,9 @@ export default function ContactPage() {
           background: none;
           border: none;
           cursor: pointer;
-          font-size: 0.72rem;
-          opacity: 0.9;
+          font-size: 0.98rem;
+          white-space: nowrap;
+          opacity: 0.95;
         }
 
         .rosea-footer-preview-btn:hover {
@@ -2663,13 +2840,14 @@ export default function ContactPage() {
           .rosea-nav { display: none; }
           .rosea-nav.open {
             display: block;
-            position: absolute;
-            top: 100%;
+            position: fixed;
+            top: 68px;
             left: 0;
             width: 100%;
             background: var(--emerald);
-            padding: 20px 6%;
+            padding: 18px 6%;
             border-bottom: 1px solid rgba(198, 164, 103, 0.35);
+            overflow: visible;
           }
           .rosea-nav.open ul {
             flex-direction: column;
@@ -2687,7 +2865,9 @@ export default function ContactPage() {
 
         @media (max-width: 600px) {
           .owner-badges,
-          .branch-quick-grid { grid-template-columns: 1fr; }
+          .branch-quick-grid,
+          .branch-selector-grid { grid-template-columns: 1fr; }
+          .feedback-box { padding: 20px 18px; }
         }
       `}</style>
 
@@ -2742,24 +2922,34 @@ export default function ContactPage() {
             <button
               type="button"
               className="lang-btn"
-              onClick={() => setLangOpen((p) => !p)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setLangOpen((p) => !p);
+              }}
+              aria-expanded={langOpen}
               aria-label="Language"
             >
               <span>{lang.toUpperCase()}</span>
               <span>▾</span>
             </button>
             {langOpen && (
-              <div className="lang-dropdown">
+              <div
+                className="lang-dropdown"
+                role="menu"
+                onClick={(e) => e.stopPropagation()}
+              >
                 {LANG_OPTIONS.map((opt) => (
                   <button
                     key={opt.code}
                     type="button"
+                    role="menuitemradio"
+                    aria-checked={lang === opt.code}
                     className={`lang-item ${
                       lang === opt.code ? "selected" : ""
                     }`}
                     onClick={() => handleLangChange(opt.code)}
                   >
-                    {opt.label}
+                    <span>{opt.label}</span>
                   </button>
                 ))}
               </div>
@@ -2825,15 +3015,15 @@ export default function ContactPage() {
               >
                 <div
                   style={{
-                    fontSize: "0.7rem",
+                    fontSize: "0.94rem",
                     fontWeight: 700,
                     color: "var(--gold-soft)",
-                    letterSpacing: "0.5px",
+                    letterSpacing: "0.4px",
                   }}
                 >
                   {t.mainHotlineLabel}
                 </div>
-                <div style={{ fontSize: "0.96rem", fontWeight: 700 }}>
+                <div style={{ fontSize: "1.18rem", fontWeight: 700 }}>
                   {t.mainHotline}
                 </div>
               </a>
@@ -2841,19 +3031,19 @@ export default function ContactPage() {
               <a href={`mailto:${OWNER_EMAIL}`} className="owner-badge-link">
                 <div
                   style={{
-                    fontSize: "0.7rem",
+                    fontSize: "0.94rem",
                     fontWeight: 700,
                     color: "var(--gold-soft)",
-                    letterSpacing: "0.5px",
+                    letterSpacing: "0.4px",
                   }}
                 >
                   {t.mainEmailLabel}
                 </div>
                 <div
                   style={{
-                    fontSize: "0.86rem",
+                    fontSize: "1.06rem",
                     fontWeight: 700,
-                    wordBreak: "break-word",
+                    overflowWrap: "anywhere",
                   }}
                 >
                   {t.mainEmail}
@@ -2896,7 +3086,7 @@ export default function ContactPage() {
                         {branch.district[lang]}
                       </span>
 
-                      <div className="branch-meta" style={{ marginTop: 12 }}>
+                      <div className="branch-meta" style={{ marginTop: 11 }}>
                         <div>
                           <strong>📍</strong> {branch.address[lang]}
                         </div>
@@ -2911,7 +3101,7 @@ export default function ContactPage() {
                         </div>
                       </div>
 
-                      <div className="map-pill-btn" style={{ marginTop: 12 }}>
+                      <div className="map-pill-btn" style={{ marginTop: 11 }}>
                         <span>🗺</span>
                         <span>{t.openMapLabel}</span>
                       </div>
@@ -2974,25 +3164,33 @@ export default function ContactPage() {
                       onClick={() => openSocialPreview(soc)}
                     >
                       <div
-                        style={{ display: "flex", alignItems: "center", gap: 12 }}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 11,
+                          minWidth: 0,
+                        }}
                       >
                         <span className="social-icon-badge">{soc.icon}</span>
-                        <div>
-                          <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: "1.18rem" }}>
                             {soc.name}
                           </div>
                           <div
                             style={{
-                              fontSize: "0.78rem",
-                              opacity: 0.88,
-                              marginTop: 2,
+                              fontSize: "0.98rem",
+                              opacity: 0.92,
+                              marginTop: 1,
+                              overflowWrap: "anywhere",
                             }}
                           >
                             {soc.handle}
                           </div>
                         </div>
                       </div>
-                      <span style={{ fontWeight: 700, fontSize: "1rem" }}>↗</span>
+                      <span style={{ fontWeight: 700, fontSize: "1.15rem", flexShrink: 0 }}>
+                        ↗
+                      </span>
                     </div>
 
                     <div className="social-actions-row">
@@ -3038,10 +3236,10 @@ export default function ContactPage() {
                 </h2>
                 <p
                   style={{
-                    fontSize: "0.84rem",
+                    fontSize: "1.06rem",
                     color: "var(--sand-gold)",
-                    marginTop: 8,
-                    marginBottom: 14,
+                    marginTop: 7,
+                    marginBottom: 13,
                     lineHeight: 1.5,
                   }}
                 >
@@ -3049,7 +3247,7 @@ export default function ContactPage() {
                 </p>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
                 <div>
                   <span className="fancy-label">{t.channelLabel}</span>
                   <div className="channel-pills">
@@ -3069,7 +3267,7 @@ export default function ContactPage() {
                       }`}
                       onClick={() => setDeliveryChannel("email")}
                     >
-                      ✉ E-mail ({OWNER_EMAIL})
+                      ✉ {t.emailShortLabel}
                     </button>
                   </div>
                 </div>
@@ -3086,7 +3284,7 @@ export default function ContactPage() {
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
+                    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
                     gap: 10,
                   }}
                 >
@@ -3103,9 +3301,9 @@ export default function ContactPage() {
                     value={senderBranch}
                     onChange={(e) => setSenderBranch(e.target.value)}
                   >
-                    <option value="Port Baku">Port Baku</option>
-                    <option value="Nərimanov">Nərimanov</option>
-                    <option value="Gənclik">Gənclik</option>
+                    <option value="Port Baku">{getBranchDisplayLabel("Port Baku")}</option>
+                    <option value="Nərimanov">{getBranchDisplayLabel("Nərimanov")}</option>
+                    <option value="Gənclik">{getBranchDisplayLabel("Gənclik")}</option>
                   </select>
                 </div>
 
@@ -3123,7 +3321,7 @@ export default function ContactPage() {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    gap: 12,
+                    gap: 11,
                     flexWrap: "wrap",
                   }}
                 >
@@ -3134,7 +3332,7 @@ export default function ContactPage() {
                   {sentNotice && (
                     <span
                       style={{
-                        fontSize: "0.8rem",
+                        fontSize: "0.98rem",
                         fontWeight: 700,
                         color: "var(--gold-soft)",
                       }}
@@ -3174,24 +3372,18 @@ export default function ContactPage() {
                     }`}
                     onClick={() => setHistoryFilter(flt)}
                   >
-                    {flt === "ALL" ? t.allBranches : flt}
+                    {flt === "ALL" ? t.allBranches : getBranchDisplayLabel(flt)}
                   </button>
                 ))}
               </div>
 
               <div className="history-fill-stack">
                 {filteredInquiries.length === 0 ? (
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 10,
-                    }}
-                  >
+                  <>
                     <div className="inquiry-card">
                       <div
                         style={{
-                          fontSize: "0.82rem",
+                          fontSize: "1.04rem",
                           fontWeight: 700,
                           color: "var(--gold-soft)",
                         }}
@@ -3209,19 +3401,30 @@ export default function ContactPage() {
                           style={{ textAlign: "left", cursor: "pointer" }}
                           onClick={() => setSenderBranch(bq.key)}
                         >
-                          <span className="branch-quick-title">{bq.label}</span>
+                          <span className="branch-quick-title">
+                            {getBranchDisplayLabel(bq.key)}
+                          </span>
                           <span className="branch-quick-sub">{bq.phone}</span>
+                          <span className="branch-quick-hours">🕒 {bq.hours}</span>
+                          <span className="branch-quick-tag">
+                            {senderBranch === bq.key ? "✓ " : ""}
+                            {t.quickSelectHint}
+                          </span>
                         </button>
                       ))}
                     </div>
-                  </div>
+
+                    <div className="history-concierge-strip">
+                      ✦ {t.conciergeHoursNote}
+                    </div>
+                  </>
                 ) : (
                   <div
                     style={{
                       display: "flex",
                       flexDirection: "column",
                       gap: 9,
-                      maxHeight: "295px",
+                      maxHeight: "290px",
                       overflowY: "auto",
                     }}
                   >
@@ -3233,12 +3436,14 @@ export default function ContactPage() {
                             justifyContent: "space-between",
                             alignItems: "center",
                             gap: 8,
-                            fontSize: "0.8rem",
+                            flexWrap: "wrap",
+                            fontSize: "1.02rem",
                             fontWeight: 700,
+                            minWidth: 0,
                           }}
                         >
-                          <span>
-                            {row.name} · {row.branch}
+                          <span style={{ overflowWrap: "anywhere" }}>
+                            {row.name} · {getBranchDisplayLabel(row.branch)}
                           </span>
                           <span
                             style={{
@@ -3246,7 +3451,8 @@ export default function ContactPage() {
                               alignItems: "center",
                               gap: 6,
                               color: "var(--gold-soft)",
-                              fontSize: "0.72rem",
+                              fontSize: "0.92rem",
+                              flexShrink: 0,
                             }}
                           >
                             <span
@@ -3268,10 +3474,11 @@ export default function ContactPage() {
 
                         <p
                           style={{
-                            fontSize: "0.82rem",
+                            fontSize: "1.02rem",
                             color: "var(--champagne)",
                             marginTop: 4,
-                            lineHeight: 1.4,
+                            lineHeight: 1.42,
+                            overflowWrap: "anywhere",
                           }}
                         >
                           {row.note}
@@ -3285,8 +3492,9 @@ export default function ContactPage() {
                               borderRadius: 9,
                               background: "rgba(230, 202, 148, 0.14)",
                               borderLeft: "2px solid var(--gold-soft)",
-                              fontSize: "0.76rem",
+                              fontSize: "0.96rem",
                               color: "var(--gold-cream)",
+                              overflowWrap: "anywhere",
                             }}
                           >
                             <strong>{t.ownerReplyPrefix}:</strong> {row.ownerReply}
@@ -3323,7 +3531,7 @@ export default function ContactPage() {
                   <Link href="/admin" className="bridge-pill-link">
                     {t.adminLink} →
                   </Link>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
                     <a
                       href={`https://wa.me/${OWNER_WHATSAPP}`}
                       target="_blank"
@@ -3336,7 +3544,7 @@ export default function ContactPage() {
                       href={`mailto:${OWNER_EMAIL}`}
                       className="bridge-ghost-link"
                     >
-                      E-poçt
+                      {t.emailShortLabel}
                     </a>
                   </div>
                 </div>
@@ -3349,6 +3557,8 @@ export default function ContactPage() {
       {previewChannel && (
         <div
           className="feedback-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
           onClick={() => setPreviewChannel(null)}
         >
           <div className="feedback-box" onClick={(e) => e.stopPropagation()}>
@@ -3356,7 +3566,7 @@ export default function ContactPage() {
               type="button"
               className="close-modal-btn"
               onClick={() => setPreviewChannel(null)}
-              aria-label="Bağla"
+              aria-label={t.closeAriaLabel}
             >
               ✕
             </button>
@@ -3418,6 +3628,8 @@ export default function ContactPage() {
       {feedbackOpen && (
         <div
           className="feedback-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
           onClick={() => setFeedbackOpen(false)}
         >
           <div className="feedback-box" onClick={(e) => e.stopPropagation()}>
@@ -3425,7 +3637,7 @@ export default function ContactPage() {
               type="button"
               className="close-modal-btn"
               onClick={() => setFeedbackOpen(false)}
-              aria-label="Bağla"
+              aria-label={t.closeAriaLabel}
             >
               ✕
             </button>
@@ -3525,7 +3737,7 @@ export default function ContactPage() {
                 href={soc.googleUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ fontSize: "0.72rem", opacity: 0.88 }}
+                style={{ fontSize: "0.98rem", opacity: 0.94 }}
                 onClick={() => setActiveSocial(soc.key)}
               >
                 (Google)

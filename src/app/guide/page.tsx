@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Cormorant_Garamond,
   Great_Vibes,
@@ -55,6 +56,17 @@ interface FaqItem {
   a: Record<Lang, string>;
 }
 
+interface ClickBurst {
+  id: number;
+  x: number;
+  y: number;
+}
+
+interface ActionFxState {
+  id: string;
+  key: number;
+}
+
 const OWNER_REVIEWS_KEY = "rosea_owner_reviews";
 const ADMIN_REVIEWS_KEY = "rosea_admin_reviews";
 const OWNER_ACTIVITY_LOG_KEY = "rosea_owner_activity_log";
@@ -79,9 +91,9 @@ const BRANCH_OPTIONS: {
     ownerBranch: "Port Baku",
     label: {
       az: "Rosēa Port Baku",
-      ru: "Rosēa Port Baku",
+      ru: "Rosēa Порт Баку",
       en: "Rosēa Port Baku",
-      tr: "Rosēa Port Baku",
+      tr: "Rosēa Port Bakü",
     },
   },
   {
@@ -105,6 +117,13 @@ const BRANCH_OPTIONS: {
     },
   },
 ];
+
+const ACTIVITY_TITLE: Record<Lang, (sourceLabel: string) => string> = {
+  az: (sourceLabel) => `Yeni müştəri rəyi (${sourceLabel})`,
+  ru: (sourceLabel) => `Новый отзыв клиента (${sourceLabel})`,
+  en: (sourceLabel) => `New client review (${sourceLabel})`,
+  tr: (sourceLabel) => `Yeni müşteri yorumu (${sourceLabel})`,
+};
 
 function saveReviewToOwnerPanel(record: OwnerReviewRecord) {
   try {
@@ -132,7 +151,7 @@ function saveReviewToOwnerPanel(record: OwnerReviewRecord) {
         {
           id: `act-${record.id}`,
           type: "new_review",
-          title: `Yeni müştəri rəyi (${record.sourceLabel})`,
+          title: ACTIVITY_TITLE[record.lang](record.sourceLabel),
           branchName: record.branchName,
           clientName: record.clientName,
           rating: record.rating,
@@ -326,6 +345,16 @@ const UI_TEXT: Record<
     };
     account: string;
     book: string;
+    currency: string;
+    guestUnit: string;
+    discountNone: string;
+    discountStudent: string;
+    discountBirthday: string;
+    totalDiscountLabel: string;
+    anonymousClient: string;
+    closeAriaLabel: string;
+    menuAriaLabel: string;
+    langAriaLabel: string;
     heroEyebrow: string;
     heroPhraseLeft: string;
     heroPhraseStar: string;
@@ -338,7 +367,6 @@ const UI_TEXT: Record<
     toolsPhraseLeft: string;
     toolsPhraseStar: string;
     toolsPhraseRight: string;
-    toolsSub: string;
     basePriceLabel: string;
     selectedVipLabel: string;
     guestsLabel: string;
@@ -376,6 +404,16 @@ const UI_TEXT: Record<
     },
     account: "Hesabım",
     book: "Rezerv Et",
+    currency: "AZN",
+    guestUnit: "nəfər",
+    discountNone: "0% · Endirim yoxdur",
+    discountStudent: "5% · Tələbə endirimi",
+    discountBirthday: "10% · Ad günü endirimi",
+    totalDiscountLabel: "Ümumi endirim",
+    anonymousClient: "Anonim Müştəri",
+    closeAriaLabel: "Bağla",
+    menuAriaLabel: "Menyu",
+    langAriaLabel: "Dil seçimi",
     heroEyebrow: "ROSĒA BEAUTY & WELLNESS ATELIER",
     heroPhraseLeft: "Zərif Bələdçi",
     heroPhraseStar: "✦",
@@ -389,9 +427,8 @@ const UI_TEXT: Record<
     toolsPhraseLeft: "Səfər",
     toolsPhraseStar: "✦",
     toolsPhraseRight: "Kalkulyatoru",
-    toolsSub: `Saat endirimi (5%–8%) Rezerv Et kalendarında seçilən saata görə bilinir; VIP kartı sağ bələdçidən seçin, burada insan sayına görə artan qrup endirimi (2 nəfər -5%, 3 nəfər -8%, 4 nəfər -10%) və xüsusi endirimlə (5% / 10%, maks. ${MAX_DISCOUNT_PCT}%) hesablayın.`,
     basePriceLabel: "Xidmət məbləği (AZN)",
-    selectedVipLabel: "Aktiv VIP Kart (sağ bələdçidən seçilir)",
+    selectedVipLabel: "Aktiv VIP Kart",
     guestsLabel: "İnsan sayı (artan qrup endirimi)",
     specialDiscountLabel: "Ad günü (10%) / Tələbə endirimi (5%)",
     finalPriceLabel: "Təxmini yekun məbləğ",
@@ -427,6 +464,16 @@ const UI_TEXT: Record<
     },
     account: "Кабинет",
     book: "Записаться",
+    currency: "AZN",
+    guestUnit: "чел.",
+    discountNone: "0% · Без скидки",
+    discountStudent: "5% · Студенческая",
+    discountBirthday: "10% · День рождения",
+    totalDiscountLabel: "Общая скидка",
+    anonymousClient: "Анонимный клиент",
+    closeAriaLabel: "Закрыть",
+    menuAriaLabel: "Меню",
+    langAriaLabel: "Выбор языка",
     heroEyebrow: "ROSĒA BEAUTY & WELLNESS ATELIER",
     heroPhraseLeft: "Изящный Гид",
     heroPhraseStar: "✦",
@@ -440,9 +487,8 @@ const UI_TEXT: Record<
     toolsPhraseLeft: "Калькулятор",
     toolsPhraseStar: "✦",
     toolsPhraseRight: "Визита",
-    toolsSub: `Скидка по времени (5%–8%) открывается в календаре записи; выберите VIP справа, а здесь укажите число гостей (2 чел. -5%, 3 чел. -8%, 4 чел. -10%) и спецскидку (5% / 10%, макс. ${MAX_DISCOUNT_PCT}%).`,
     basePriceLabel: "Стоимость услуги (AZN)",
-    selectedVipLabel: "Активная VIP-карта (выбирается справа)",
+    selectedVipLabel: "Активная VIP-карта",
     guestsLabel: "Число гостей (растущая скидка)",
     specialDiscountLabel: "Скидка ко дню рождения (10%) / студентам (5%)",
     finalPriceLabel: "Примерная сумма",
@@ -478,6 +524,16 @@ const UI_TEXT: Record<
     },
     account: "Account",
     book: "Book Now",
+    currency: "AZN",
+    guestUnit: "guests",
+    discountNone: "0% · No discount",
+    discountStudent: "5% · Student",
+    discountBirthday: "10% · Birthday",
+    totalDiscountLabel: "Total discount",
+    anonymousClient: "Anonymous Client",
+    closeAriaLabel: "Close",
+    menuAriaLabel: "Menu",
+    langAriaLabel: "Language selector",
     heroEyebrow: "ROSĒA BEAUTY & WELLNESS ATELIER",
     heroPhraseLeft: "Refined Guide",
     heroPhraseStar: "✦",
@@ -491,9 +547,8 @@ const UI_TEXT: Record<
     toolsPhraseLeft: "Visit",
     toolsPhraseStar: "✦",
     toolsPhraseRight: "Calculator",
-    toolsSub: `Time-slot discounts (5%–8%) appear in the booking calendar; pick your VIP tier on the right and calculate with increasing group discounts (2 guests -5%, 3 guests -8%, 4 guests -10%) and special discounts (5% / 10%, max ${MAX_DISCOUNT_PCT}%) here.`,
     basePriceLabel: "Service price (AZN)",
-    selectedVipLabel: "Active VIP Card (picked on the right)",
+    selectedVipLabel: "Active VIP Card",
     guestsLabel: "Number of guests (tiered discount)",
     specialDiscountLabel: "Birthday (10%) / Student discount (5%)",
     finalPriceLabel: "Estimated total",
@@ -529,6 +584,16 @@ const UI_TEXT: Record<
     },
     account: "Hesabım",
     book: "Rezerv Et",
+    currency: "AZN",
+    guestUnit: "kişi",
+    discountNone: "0% · İndirim yok",
+    discountStudent: "5% · Öğrenci",
+    discountBirthday: "10% · Doğum günü",
+    totalDiscountLabel: "Toplam indirim",
+    anonymousClient: "Anonim Müşteri",
+    closeAriaLabel: "Kapat",
+    menuAriaLabel: "Menü",
+    langAriaLabel: "Dil seçimi",
     heroEyebrow: "ROSĒA BEAUTY & WELLNESS ATELIER",
     heroPhraseLeft: "Zarif Rehber",
     heroPhraseStar: "✦",
@@ -542,9 +607,8 @@ const UI_TEXT: Record<
     toolsPhraseLeft: "Ziyaret",
     toolsPhraseStar: "✦",
     toolsPhraseRight: "Hesaplayıcı",
-    toolsSub: `Saat indirimi (%5–%8) rezervasyon takviminde belli olur; VIP kartı sağ rehberden seçin, burada kişi sayısına göre artan grup indirimi (2 kişi -%5, 3 kişi -%8, 4 kişi -%10) ve özel indirimle (%5 / %10, maks. %${MAX_DISCOUNT_PCT}) hesaplayın.`,
     basePriceLabel: "Hizmet tutarı (AZN)",
-    selectedVipLabel: "Aktif VIP Kart (sağ rehberden seçilir)",
+    selectedVipLabel: "Aktif VIP Kart",
     guestsLabel: "Kişi sayısı (artan grup indirimi)",
     specialDiscountLabel: "Doğum günü (%10) / Öğrenci indirimi (%5)",
     finalPriceLabel: "Tahmini toplam",
@@ -573,7 +637,7 @@ const UI_TEXT: Record<
 const VIP_TIER_CONFIG: Record<
   VipTierKey,
   {
-    name: string;
+    name: Record<Lang, string>;
     duration: Record<Lang, string>;
     perks: Record<Lang, string>;
     badgeText: Record<Lang, string>;
@@ -582,13 +646,8 @@ const VIP_TIER_CONFIG: Record<
   }
 > = {
   none: {
-    name: "Standart",
-    duration: {
-      az: "Kart yoxdur",
-      ru: "Без карты",
-      en: "No card",
-      tr: "Kartsız",
-    },
+    name: { az: "Standart", ru: "Стандарт", en: "Standard", tr: "Standart" },
+    duration: { az: "Kart yoxdur", ru: "Без карты", en: "No card", tr: "Kartsız" },
     perks: {
       az: "Yalnız qrup (5%–10%) və xüsusi endirimlər (5% / 10%)",
       ru: "Только групповая (5%–10%) и спецскидки (5% / 10%)",
@@ -605,13 +664,8 @@ const VIP_TIER_CONFIG: Record<
     basePoints: 1,
   },
   silver: {
-    name: "Silver VIP",
-    duration: {
-      az: "3 ay müddət",
-      ru: "Срок 3 мес.",
-      en: "3 months validity",
-      tr: "3 ay süre",
-    },
+    name: { az: "Silver VIP", ru: "Silver VIP", en: "Silver VIP", tr: "Silver VIP" },
+    duration: { az: "3 ay müddət", ru: "Срок 3 мес.", en: "3 months validity", tr: "3 ay süre" },
     perks: {
       az: "10% endirim · ölçülü xal yığımı",
       ru: "10% скидка · умеренное начисление баллов",
@@ -628,13 +682,8 @@ const VIP_TIER_CONFIG: Record<
     basePoints: 1,
   },
   gold: {
-    name: "Gold VIP",
-    duration: {
-      az: "6 ay müddət",
-      ru: "Срок 6 мес.",
-      en: "6 months validity",
-      tr: "6 ay süre",
-    },
+    name: { az: "Gold VIP", ru: "Gold VIP", en: "Gold VIP", tr: "Gold VIP" },
+    duration: { az: "6 ay müddət", ru: "Срок 6 мес.", en: "6 months validity", tr: "6 ay süre" },
     perks: {
       az: "18% endirim · seçilmiş saat öncəliyi",
       ru: "18% скидка · приоритет в записи",
@@ -651,13 +700,8 @@ const VIP_TIER_CONFIG: Record<
     basePoints: 2,
   },
   diamond: {
-    name: "Diamond VIP",
-    duration: {
-      az: "12 ay müddət",
-      ru: "Срок 12 мес.",
-      en: "12 months validity",
-      tr: "12 ay süre",
-    },
+    name: { az: "Diamond VIP", ru: "Diamond VIP", en: "Diamond VIP", tr: "Diamond VIP" },
+    duration: { az: "12 ay müddət", ru: "Срок 12 мес.", en: "12 months validity", tr: "12 ay süre" },
     perks: {
       az: "25% endirim · fərdi qayğı üstünlükləri",
       ru: "25% скидка · особые привилегии",
@@ -685,13 +729,18 @@ const SPARKLE_DOTS = [
 ];
 
 export default function GuideAndToolsPage() {
+  const router = useRouter();
   const [lang, setLang] = useState<Lang>("az");
   const [langOpen, setLangOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const [openFaqIds, setOpenFaqIds] = useState<string[]>(["faq-1"]);
-  const [pulseFaqId, setPulseFaqId] = useState<string | null>("faq-1");
+  const [openFaqIds, setOpenFaqIds] = useState<string[]>([]);
+  const [pulseFaqId, setPulseFaqId] = useState<string | null>(null);
   const [calcPulseKey, setCalcPulseKey] = useState<number>(0);
+  const [calcGlow, setCalcGlow] = useState<boolean>(false);
+
+  const [bursts, setBursts] = useState<ClickBurst[]>([]);
+  const [actionFx, setActionFx] = useState<ActionFxState | null>(null);
 
   const [basePrice, setBasePrice] = useState<number>(80);
   const [vipTier, setVipTier] = useState<VipTierKey>("gold");
@@ -709,6 +758,11 @@ export default function GuideAndToolsPage() {
 
   const widgetRef = useRef<HTMLButtonElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
+  const pulseTimerRef = useRef<number | null>(null);
+  const calcGlowTimerRef = useRef<number | null>(null);
+  const actionFxTimerRef = useRef<number | null>(null);
+  const navTimerRef = useRef<number | null>(null);
+  const burstTimersRef = useRef<Set<number>>(new Set());
   const widgetDragRef = useRef<{
     pointerId: number | null;
     startX: number;
@@ -751,8 +805,8 @@ export default function GuideAndToolsPage() {
     const w = typeof window !== "undefined" ? window.innerWidth : 1280;
     const h = typeof window !== "undefined" ? window.innerHeight : 800;
     setWidgetPos({
-      x: Math.max(16, w - 108),
-      y: Math.min(Math.max(110, Math.round(h * 0.44)), h - 84),
+      x: Math.max(16, w - 122),
+      y: Math.min(Math.max(116, Math.round(h * 0.44)), h - 94),
     });
   }, []);
 
@@ -760,11 +814,11 @@ export default function GuideAndToolsPage() {
     const handleResize = () => {
       setWidgetPos((prev) => {
         if (!prev) return prev;
-        const maxX = Math.max(12, window.innerWidth - 96);
-        const maxY = Math.max(84, window.innerHeight - 64);
+        const maxX = Math.max(12, window.innerWidth - 110);
+        const maxY = Math.max(94, window.innerHeight - 72);
         return {
           x: Math.min(Math.max(12, prev.x), maxX),
-          y: Math.min(Math.max(84, prev.y), maxY),
+          y: Math.min(Math.max(94, prev.y), maxY),
         };
       });
     };
@@ -782,7 +836,39 @@ export default function GuideAndToolsPage() {
     return () => document.removeEventListener("mousedown", onOutside);
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+      if (calcGlowTimerRef.current !== null) window.clearTimeout(calcGlowTimerRef.current);
+      if (actionFxTimerRef.current !== null) window.clearTimeout(actionFxTimerRef.current);
+      if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
+      burstTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+      burstTimersRef.current.clear();
+    };
+  }, []);
+
+  const spawnBurst = (e: React.MouseEvent) => {
+    const id = Date.now() + Math.random();
+    const x = e.clientX;
+    const y = e.clientY;
+    setBursts((prev) => [...prev.slice(-14), { id, x, y }]);
+    const timer = window.setTimeout(() => {
+      setBursts((prev) => prev.filter((item) => item.id !== id));
+      burstTimersRef.current.delete(timer);
+    }, 820);
+    burstTimersRef.current.add(timer);
+  };
+
+  const triggerActionFx = (id: string) => {
+    setActionFx({ id, key: Date.now() + Math.random() });
+    if (actionFxTimerRef.current !== null) window.clearTimeout(actionFxTimerRef.current);
+    actionFxTimerRef.current = window.setTimeout(() => {
+      setActionFx(null);
+    }, 860);
+  };
+
   const handleLangChange = (next: Lang) => {
+    triggerActionFx(`lang-${next}`);
     setLang(next);
     setLangOpen(false);
     try {
@@ -794,12 +880,47 @@ export default function GuideAndToolsPage() {
 
   const triggerCalcPulse = () => {
     setCalcPulseKey((k) => k + 1);
+    setCalcGlow(true);
+    if (calcGlowTimerRef.current !== null) window.clearTimeout(calcGlowTimerRef.current);
+    calcGlowTimerRef.current = window.setTimeout(() => {
+      setCalcGlow(false);
+    }, 700);
   };
 
   const toggleFaq = (id: string) => {
+    triggerActionFx(`faq-${id}`);
     setPulseFaqId(id);
+    if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+    pulseTimerRef.current = window.setTimeout(() => {
+      setPulseFaqId((cur) => (cur === id ? null : cur));
+    }, 680);
     setOpenFaqIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleAnimatedBookingNav = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    fxId: string
+  ) => {
+    e.preventDefault();
+    triggerActionFx(fxId);
+    if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
+    navTimerRef.current = window.setTimeout(() => {
+      router.push("/booking");
+    }, 320);
+  };
+
+  const renderActionFx = (fxId: string) => {
+    if (!actionFx || actionFx.id !== fxId) return null;
+    return (
+      <span key={actionFx.key} className="btn-click-fx" aria-hidden="true">
+        <span className="btn-ripple" />
+        <span className="btn-orb o1">✦</span>
+        <span className="btn-orb o2">✦</span>
+        <span className="btn-orb o3">✦</span>
+        <span className="btn-orb o4">✦</span>
+      </span>
     );
   };
 
@@ -822,17 +943,15 @@ export default function GuideAndToolsPage() {
     if (st.pointerId !== e.pointerId) return;
     const dx = e.clientX - st.startX;
     const dy = e.clientY - st.startY;
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-      st.moved = true;
-    }
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) st.moved = true;
     const rect = e.currentTarget.getBoundingClientRect();
-    const w = rect.width || 80;
-    const h = rect.height || 44;
+    const w = rect.width || 96;
+    const h = rect.height || 52;
     const maxX = Math.max(10, window.innerWidth - w - 10);
-    const maxY = Math.max(82, window.innerHeight - h - 10);
+    const maxY = Math.max(92, window.innerHeight - h - 10);
     setWidgetPos({
       x: Math.min(Math.max(10, st.originX + dx), maxX),
-      y: Math.min(Math.max(82, st.originY + dy), maxY),
+      y: Math.min(Math.max(92, st.originY + dy), maxY),
     });
   };
 
@@ -849,15 +968,13 @@ export default function GuideAndToolsPage() {
     setIsWidgetDragging(false);
     if (widgetPos) {
       try {
-        window.localStorage.setItem(
-          FEEDBACK_POS_STORAGE_KEY,
-          JSON.stringify(widgetPos)
-        );
+        window.localStorage.setItem(FEEDBACK_POS_STORAGE_KEY, JSON.stringify(widgetPos));
       } catch {
         // ignore
       }
     }
     if (!wasMoved) {
+      triggerActionFx("feedback-open");
       setSubmittedNote(false);
       setFeedbackOpen(true);
     }
@@ -872,19 +989,14 @@ export default function GuideAndToolsPage() {
   );
 
   const rawGroupSubtotal = Math.max(0, basePrice) * Math.max(1, guests);
-  const estimatedTotal = Math.round(
-    rawGroupSubtotal * (1 - totalDiscountPct / 100)
-  );
+  const estimatedTotal = Math.round(rawGroupSubtotal * (1 - totalDiscountPct / 100));
   const earnedPoints =
-    estimatedTotal > 0
-      ? estimatedTotal >= 70
-        ? vipInfo.basePoints
-        : 1
-      : 0;
+    estimatedTotal > 0 ? (estimatedTotal >= 70 ? vipInfo.basePoints : 1) : 0;
 
   const handleFeedbackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!feedbackText.trim()) return;
+    triggerActionFx("feedback-send");
 
     const branchObj =
       BRANCH_OPTIONS.find((b) => b.id === selectedBranchId) || BRANCH_OPTIONS[0];
@@ -892,8 +1004,8 @@ export default function GuideAndToolsPage() {
     const record: OwnerReviewRecord = {
       id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       sourcePage: "/guide",
-      sourceLabel: "Bələdçi",
-      clientName: clientName.trim() || "Anonim Müştəri",
+      sourceLabel: t.nav.guide,
+      clientName: clientName.trim() || t.anonymousClient,
       branchId: branchObj.id,
       branchName: branchObj.ownerBranch,
       rating,
@@ -922,9 +1034,15 @@ export default function GuideAndToolsPage() {
 
   const guideTiers: VipTierKey[] = ["silver", "gold", "diamond"];
 
+  const faqRows: [FaqItem, FaqItem | undefined][] = [];
+  for (let i = 0; i < FAQ_ITEMS.length; i += 2) {
+    faqRows.push([FAQ_ITEMS[i], FAQ_ITEMS[i + 1]]);
+  }
+
   return (
     <div
       className={`${cormorant.variable} ${greatVibes.variable} ${jakarta.variable}`}
+      onClickCapture={spawnBurst}
     >
       <style jsx global>{`
         :root {
@@ -938,20 +1056,14 @@ export default function GuideAndToolsPage() {
           --emerald-rich: #1e463c;
           --gold: #c6a467;
           --gold-soft: #e6ca94;
+          --gold-cream: #fff4d6;
           --ink-on-champagne: #183a32;
-          --ink-muted-champagne: #3d564f;
+          --ink-muted-champagne: #2d4740;
         }
 
-        *,
-        *::before,
-        *::after {
-          margin: 0;
-          padding: 0;
-          box-sizing: border-box;
-        }
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-        html,
-        body {
+        html, body {
           background-color: var(--emerald-deep);
           color: var(--champagne);
           font-family: var(--font-jakarta), sans-serif;
@@ -959,1156 +1071,505 @@ export default function GuideAndToolsPage() {
           -webkit-font-smoothing: antialiased;
         }
 
-        @keyframes sparkleTwinkle {
-          0%,
-          100% {
-            transform: scale(0.75) rotate(0deg);
-            opacity: 0.25;
-          }
-          50% {
-            transform: scale(1.35) rotate(45deg);
-            opacity: 0.95;
-          }
-        }
-
-        @keyframes auraDrift {
-          0%,
-          100% {
-            transform: translate3d(0, 0, 0) scale(1);
-            opacity: 0.55;
-          }
-          50% {
-            transform: translate3d(28px, -20px, 0) scale(1.14);
-            opacity: 0.9;
-          }
-        }
-
-        @keyframes shimmerSweep {
-          0%,
-          62% {
-            left: -120%;
-          }
-          100% {
-            left: 155%;
-          }
-        }
-
-        @keyframes fadeUpSoft {
-          from {
-            opacity: 0;
-            transform: translateY(14px) scale(0.985);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-
-        @keyframes cardClickPop {
-          0% {
-            transform: scale(1);
-            box-shadow: 0 0 0 0 rgba(222, 193, 136, 0.85), 0 14px 30px rgba(0, 0, 0, 0.22);
-          }
-          45% {
-            transform: scale(1.02) translateY(-4px);
-            box-shadow: 0 0 0 9px rgba(222, 193, 136, 0.3), 0 24px 44px rgba(198, 164, 103, 0.38);
-          }
-          100% {
-            transform: scale(1) translateY(0);
-            box-shadow: 0 0 0 1.5px rgba(222, 193, 136, 0.6), 0 16px 32px rgba(0, 0, 0, 0.24);
-          }
-        }
-
-        @keyframes goldRingPulse {
-          0%,
-          100% {
-            box-shadow: 0 10px 26px rgba(24, 58, 50, 0.32), 0 0 0 0 rgba(222, 193, 136, 0.48);
-          }
-          50% {
-            box-shadow: 0 14px 30px rgba(24, 58, 50, 0.38), 0 0 0 8px rgba(222, 193, 136, 0.06);
-          }
-        }
-
-        @keyframes badgeBounce {
-          0% {
-            transform: scale(0.88) translateY(3px);
-          }
-          60% {
-            transform: scale(1.08) translateY(-2px);
-          }
-          100% {
-            transform: scale(1) translateY(0);
-          }
-        }
-
-        @keyframes goldShimmerWave {
-          0%,
-          100% {
-            background-position: 0% center;
-          }
-          50% {
-            background-position: 100% center;
-          }
-        }
-
-        @keyframes activeNavGoldGlow {
-          0%,
-          100% {
-            background-position: 0% center;
-            box-shadow:
-              0 0 16px rgba(235, 204, 138, 0.65),
-              0 4px 14px rgba(0, 0, 0, 0.32),
-              inset 0 1px 1px rgba(255, 255, 255, 0.75);
-          }
-          50% {
-            background-position: 100% center;
-            box-shadow:
-              0 0 26px rgba(255, 232, 176, 0.95),
-              0 6px 18px rgba(198, 164, 103, 0.58),
-              inset 0 1px 2px rgba(255, 255, 255, 0.95);
-          }
-        }
-
-        @keyframes starPulse {
-          0%,
-          100% {
-            transform: scale(1) rotate(0deg);
-            opacity: 0.85;
-          }
-          50% {
-            transform: scale(1.22) rotate(25deg);
-            opacity: 1;
-          }
-        }
-
-        @keyframes popIn {
-          from {
-            opacity: 0;
-            transform: scale(0.95);
-          }
-          to {
-            opacity: 1;
-            transform: scale(1);
-          }
-        }
-
-        .rosea-header {
+        /* 4-künclü ulduz partlayışı */
+        .click-burst-overlay {
           position: fixed;
-          top: 0;
-          left: 0;
-          width: 100%;
-          z-index: 90;
-          background: rgba(24, 58, 50, 0.96);
-          backdrop-filter: blur(14px);
-          border-bottom: 1px solid rgba(198, 164, 103, 0.36);
-          padding: 14px 3.5%;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          box-shadow: 0 8px 26px rgba(0, 0, 0, 0.24);
-        }
-
-        .rosea-brand {
-          font-family: var(--font-great-vibes), cursive;
-          font-size: 2.35rem;
-          color: var(--champagne);
-          text-decoration: none;
-          line-height: 1;
-          white-space: nowrap;
-          transition: transform 0.3s ease;
-        }
-
-        .rosea-brand:hover {
-          transform: scale(1.04);
-        }
-
-        .rosea-brand span {
-          color: var(--gold);
-        }
-
-        .rosea-nav ul {
-          list-style: none;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          flex-wrap: wrap;
-        }
-
-        .rosea-nav-link {
-          position: relative;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          text-decoration: none;
-          font-family: var(--font-cormorant), serif;
-          font-size: 1.08rem;
-          font-weight: 700;
-          letter-spacing: 0.3px;
-          padding: 6px 14px;
-          border-radius: 999px;
-          white-space: nowrap;
-          background: rgba(249, 247, 242, 0.04);
-          border: 1px solid rgba(198, 164, 103, 0.26);
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-          transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .rosea-nav-link:hover {
-          transform: translateY(-2px);
-          background: rgba(198, 164, 103, 0.16);
-          border-color: var(--gold-soft);
-          box-shadow: 0 6px 18px rgba(198, 164, 103, 0.24);
-        }
-
-        .rosea-nav-link:active {
-          transform: translateY(0) scale(0.97);
-        }
-
-        .nav-g-warm {
-          color: var(--gold-soft);
-        }
-        .nav-g-warm:hover {
-          color: #fff2d4;
-          background: rgba(198, 164, 103, 0.2);
-          border-color: var(--gold-soft);
-        }
-
-        .nav-g-champagne {
-          color: var(--champagne);
-        }
-        .nav-g-champagne:hover {
-          color: var(--gold-soft);
-        }
-
-        .nav-g-sand {
-          color: var(--sand-gold);
-        }
-        .nav-g-sand:hover {
-          color: #fff4dc;
-        }
-
-        .rosea-nav-link.is-active {
-          color: var(--emerald-deep);
-          background: linear-gradient(
-            120deg,
-            #fff4d6 0%,
-            var(--gold-soft) 35%,
-            var(--gold) 65%,
-            #fff6de 100%
-          );
-          background-size: 220% auto;
-          border: 1.5px solid #fff5dc;
-          transform: translateY(-1px);
-          animation: activeNavGoldGlow 3s ease-in-out infinite;
-        }
-
-        .active-nav-star {
-          font-size: 0.72rem;
-          line-height: 1;
-          color: var(--emerald-deep);
-          animation: starPulse 2.4s ease-in-out infinite;
-        }
-
-        .rosea-actions {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          flex-shrink: 0;
-        }
-
-        .lang-wrap {
-          position: relative;
-        }
-
-        .lang-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          background: linear-gradient(
-            135deg,
-            rgba(17, 42, 36, 0.95),
-            rgba(24, 58, 50, 0.95)
-          );
-          border: 1px solid rgba(230, 202, 148, 0.45);
-          border-radius: 999px;
-          color: var(--gold-soft);
-          font-family: var(--font-jakarta), sans-serif;
-          font-weight: 700;
-          font-size: 0.78rem;
-          letter-spacing: 0.8px;
-          padding: 6px 12px;
-          cursor: pointer;
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
-            0 4px 12px rgba(0, 0, 0, 0.2);
-          transition: all 0.28s ease;
-        }
-
-        .lang-btn:hover {
-          border-color: var(--gold-soft);
-          color: #fff3d6;
-          box-shadow: 0 0 16px rgba(198, 164, 103, 0.28);
-          transform: translateY(-1px);
-        }
-
-        .lang-dropdown {
-          position: absolute;
-          top: calc(100% + 8px);
-          right: 0;
-          min-width: 78px;
-          background: rgba(17, 42, 36, 0.98);
-          backdrop-filter: blur(16px);
-          border: 1px solid rgba(230, 202, 148, 0.45);
-          border-radius: 14px;
-          padding: 6px;
-          display: flex;
-          flex-direction: column;
-          gap: 3px;
-          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.42);
-          z-index: 120;
-          animation: fadeUpSoft 0.2s ease both;
-        }
-
-        .lang-item {
-          border: none;
-          background: transparent;
-          color: var(--champagne);
-          font-family: var(--font-jakarta), sans-serif;
-          font-weight: 600;
-          font-size: 0.78rem;
-          letter-spacing: 0.6px;
-          padding: 6px 10px;
-          border-radius: 9px;
-          text-align: center;
-          cursor: pointer;
-          transition: all 0.22s ease;
-        }
-
-        .lang-item:hover {
-          background: rgba(198, 164, 103, 0.16);
-          color: var(--gold-soft);
-        }
-
-        .lang-item.selected {
-          background: rgba(198, 164, 103, 0.24);
-          color: #fff2d4;
-          font-weight: 700;
-        }
-
-        .account-pill {
-          text-decoration: none;
-          font-size: 0.84rem;
-          font-weight: 700;
-          color: var(--emerald);
-          background: var(--gold-soft);
-          padding: 6px 14px;
-          border-radius: 999px;
-          white-space: nowrap;
-          box-shadow: 0 4px 14px rgba(198, 164, 103, 0.28);
-          transition: all 0.3s ease;
-        }
-
-        .account-pill:hover {
-          background: var(--champagne);
-          transform: translateY(-2px);
-        }
-
-        .mobile-toggle {
-          display: none;
-          background: var(--emerald-deep);
-          border: 1px solid rgba(198, 164, 103, 0.5);
-          border-radius: 8px;
-          padding: 4px 10px;
-          font-size: 1.2rem;
-          color: var(--gold-soft);
-          cursor: pointer;
-        }
-
-        .atelier-shimmer-hero {
-          position: relative;
-          display: inline-block;
-          font-family: var(--font-great-vibes), cursive;
-          font-size: clamp(2.45rem, 4.6vw, 3.85rem);
-          font-weight: 400;
-          line-height: 1.15;
-          padding: 0 18px 10px;
-          background: linear-gradient(
-            115deg,
-            #183a32 0%,
-            #7d5c20 28%,
-            #c6a467 52%,
-            #4b3713 76%,
-            #183a32 100%
-          );
-          background-size: 220% auto;
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          animation: goldShimmerWave 6s ease-in-out infinite;
-        }
-
-        .atelier-shimmer-hero::after {
-          content: "";
-          position: absolute;
-          left: 6%;
-          bottom: 0;
-          width: 88%;
-          height: 1.5px;
-          background: linear-gradient(
-            90deg,
-            transparent,
-            rgba(198, 164, 103, 0.85),
-            #7d5c20,
-            rgba(198, 164, 103, 0.85),
-            transparent
-          );
-        }
-
-        .atelier-shimmer-sec {
-          position: relative;
-          display: inline-block;
-          font-family: var(--font-great-vibes), cursive;
-          font-size: clamp(2.1rem, 3.8vw, 3.1rem);
-          font-weight: 400;
-          line-height: 1.15;
-          padding: 0 14px 8px;
-          background: linear-gradient(
-            115deg,
-            #f9f7f2 0%,
-            #ebd098 30%,
-            #c6a467 52%,
-            #fff2d4 75%,
-            #e6ca94 100%
-          );
-          background-size: 220% auto;
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          animation: goldShimmerWave 6s ease-in-out infinite;
-        }
-
-        .atelier-shimmer-sec::after {
-          content: "";
-          position: absolute;
-          left: 8%;
-          bottom: 0;
-          width: 84%;
-          height: 1.5px;
-          background: linear-gradient(
-            90deg,
-            transparent,
-            rgba(230, 202, 148, 0.85),
-            var(--gold),
-            rgba(230, 202, 148, 0.85),
-            transparent
-          );
-        }
-
-        .star-ornament {
-          font-family: var(--font-cormorant), serif;
-          -webkit-text-fill-color: var(--gold);
-          color: var(--gold);
-          font-size: 0.56em;
-          margin: 0 10px;
-          display: inline-block;
-          vertical-align: middle;
-          animation: starPulse 3.2s ease-in-out infinite;
-        }
-
-        .star-ornament-light {
-          font-family: var(--font-cormorant), serif;
-          -webkit-text-fill-color: var(--gold-soft);
-          color: var(--gold-soft);
-          font-size: 0.56em;
-          margin: 0 10px;
-          display: inline-block;
-          vertical-align: middle;
-          animation: starPulse 3.2s ease-in-out infinite;
-        }
-
-        .guide-stage {
-          position: relative;
-          min-height: 100vh;
-          background:
-            radial-gradient(circle at 12% 14%, rgba(230, 216, 188, 0.2), transparent 46%),
-            radial-gradient(circle at 88% 24%, rgba(198, 164, 103, 0.24), transparent 48%),
-            radial-gradient(circle at 50% 85%, rgba(222, 193, 136, 0.14), transparent 52%),
-            linear-gradient(160deg, var(--emerald-rich) 0%, var(--emerald) 48%, var(--emerald-deep) 100%);
-          padding-top: 84px;
-        }
-
-        .ambient-orb {
-          position: fixed;
-          border-radius: 999px;
+          inset: 0;
           pointer-events: none;
-          z-index: 0;
-          filter: blur(44px);
-          animation: auraDrift 8.5s ease-in-out infinite;
-        }
-
-        .ambient-orb.one {
-          width: 300px;
-          height: 300px;
-          top: 15%;
-          left: 5%;
-          background: radial-gradient(circle, rgba(230, 216, 188, 0.22), transparent 72%);
-        }
-
-        .ambient-orb.two {
-          width: 360px;
-          height: 360px;
-          bottom: 14%;
-          right: 5%;
-          background: radial-gradient(circle, rgba(198, 164, 103, 0.24), transparent 72%);
-          animation-delay: -4s;
-        }
-
-        .sparkle-star {
-          position: fixed;
-          border-radius: 2px;
-          background: linear-gradient(135deg, var(--champagne), var(--gold-soft));
-          box-shadow: 0 0 12px rgba(222, 193, 136, 0.75);
-          pointer-events: none;
-          z-index: 0;
-          animation: sparkleTwinkle 3.8s ease-in-out infinite;
-        }
-
-        .guide-main {
-          position: relative;
-          z-index: 1;
-          max-width: 1260px;
-          margin: 0 auto;
-          padding: 28px 4% 68px;
-          display: flex;
-          flex-direction: column;
-          gap: 44px;
-          animation: fadeUpSoft 0.45s ease both;
-        }
-
-        .guide-hero {
-          position: relative;
+          z-index: 999;
           overflow: hidden;
-          background: linear-gradient(
-            135deg,
-            rgba(249, 247, 242, 0.98) 0%,
-            rgba(223, 208, 176, 0.95) 60%,
-            rgba(230, 202, 148, 0.96) 100%
-          );
-          color: var(--ink-on-champagne);
-          border: 1px solid rgba(198, 164, 103, 0.78);
-          border-radius: 26px;
-          padding: 32px 36px;
+        }
+        .burst-ring {
+          position: fixed;
+          width: 24px;
+          height: 24px;
+          margin: -12px 0 0 -12px;
+          border-radius: 999px;
+          border: 2px solid var(--gold-cream);
+          box-shadow: 0 0 22px rgba(255, 244, 214, 0.9);
+          animation: burstRingAnim 0.76s cubic-bezier(0.14, 0.9, 0.25, 1) forwards;
+        }
+        .burst-spark {
+          position: fixed;
+          font-size: 1.32rem;
+          color: var(--gold-cream);
+          text-shadow: 0 0 12px rgba(255, 244, 214, 0.98), 0 0 22px rgba(198, 164, 103, 0.85);
+          transform: translate(-50%, -50%);
+          animation: burstSparkAnim 0.8s cubic-bezier(0.14, 0.9, 0.25, 1) forwards;
+        }
+        .burst-spark.s1 { --tx: -48px; --ty: -42px; --r: -165deg; }
+        .burst-spark.s2 { --tx: 48px; --ty: -42px; --r: 165deg; }
+        .burst-spark.s3 { --tx: -46px; --ty: 46px; --r: -185deg; }
+        .burst-spark.s4 { --tx: 46px; --ty: 46px; --r: 185deg; }
+
+        @keyframes burstRingAnim {
+          0% { transform: scale(0.2); opacity: 1; }
+          100% { transform: scale(4.8); opacity: 0; }
+        }
+        @keyframes burstSparkAnim {
+          0% { transform: translate(-50%, -50%) scale(0.35) rotate(0deg); opacity: 1; }
+          100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.48) rotate(var(--r)); opacity: 0; }
+        }
+
+        /* Element daxili dalğa + 4-künclü ulduzlar */
+        .btn-click-fx {
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
+          overflow: visible;
+          pointer-events: none;
+          z-index: 9;
+        }
+        .btn-ripple {
+          position: absolute;
+          inset: -3px;
+          border-radius: inherit;
+          border: 2px solid var(--gold-cream);
+          box-shadow: 0 0 24px rgba(255, 244, 214, 0.95);
+          animation: btnRippleWave 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .btn-orb {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          font-size: 1.05rem;
+          color: var(--gold-cream);
+          text-shadow: 0 0 12px #fff4d6;
+          animation: btnOrbFly 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .btn-orb.o1 { --ox: -44px; --oy: -24px; --orot: -150deg; }
+        .btn-orb.o2 { --ox: 44px; --oy: -24px; --orot: 150deg; }
+        .btn-orb.o3 { --ox: -40px; --oy: 28px; --orot: -170deg; }
+        .btn-orb.o4 { --ox: 40px; --oy: 28px; --orot: 170deg; }
+
+        @keyframes btnRippleWave {
+          0% { transform: scale(0.65); opacity: 1; }
+          100% { transform: scale(2.15); opacity: 0; }
+        }
+        @keyframes btnOrbFly {
+          0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 1; }
+          100% { transform: translate(calc(-50% + var(--ox)), calc(-50% + var(--oy))) scale(1.5) rotate(var(--orot)); opacity: 0; }
+        }
+
+        @keyframes sparkleTwinkle { 0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.25; } 50% { transform: scale(1.42) rotate(45deg); opacity: 0.98; } }
+        @keyframes auraDrift { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.55; } 50% { transform: translate3d(32px, -22px, 0) scale(1.16); opacity: 0.95; } }
+        @keyframes shimmerSweep { 0%, 58% { left: -120%; } 100% { left: 155%; } }
+        @keyframes fadeUpSoft { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes faqSheenSweep {
+          0% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+          25% { opacity: 0.95; }
+          100% { transform: translateX(265%) skewX(-20deg); opacity: 0; }
+        }
+        @keyframes goldRingPulse { 0%, 100% { box-shadow: 0 12px 28px rgba(24, 58, 50, 0.34), 0 0 0 0 rgba(230, 202, 148, 0.65); } 50% { box-shadow: 0 18px 36px rgba(24, 58, 50, 0.48), 0 0 0 11px rgba(230, 202, 148, 0.08); } }
+        @keyframes badgeBounce { 0% { transform: scale(0.84) translateY(4px); } 55% { transform: scale(1.12) translateY(-3px); } 100% { transform: scale(1) translateY(0); } }
+        @keyframes goldShimmerWave { 0%, 100% { background-position: 0% center; } 50% { background-position: 100% center; } }
+        @keyframes activeNavGoldGlow { 0%, 100% { background-position: 0% center; box-shadow: 0 0 18px rgba(235, 204, 138, 0.68); } 50% { background-position: 100% center; box-shadow: 0 0 30px rgba(255, 232, 176, 1); } }
+        @keyframes starPulse { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.85; } 50% { transform: scale(1.28) rotate(30deg); opacity: 1; } }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        @keyframes calcUpdatePulse {
+          0% { box-shadow: 0 0 0 0 rgba(255, 244, 214, 0.95), 0 22px 46px rgba(0, 0, 0, 0.35); }
+          55% { box-shadow: 0 0 0 15px rgba(230, 202, 148, 0.3), 0 28px 56px rgba(198, 164, 103, 0.52); }
+          100% { box-shadow: 0 0 0 0 rgba(230, 202, 148, 0), 0 22px 46px rgba(0, 0, 0, 0.3); }
+        }
+        @keyframes borderBreath {
+          0%, 100% { border-color: rgba(230, 202, 148, 0.72); }
+          50% { border-color: rgba(255, 244, 214, 1); }
+        }
+        @keyframes floatPulse {
+          0%, 100% { box-shadow: 0 12px 28px rgba(17, 42, 36, 0.45), 0 0 0 0 rgba(230, 202, 148, 0.55); }
+          50% { box-shadow: 0 16px 34px rgba(17, 42, 36, 0.55), 0 0 0 9px rgba(230, 202, 148, 0); }
+        }
+
+        .rosea-header { position: fixed; top: 0; left: 0; width: 100%; z-index: 90; background: rgba(24, 58, 50, 0.96); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(198, 164, 103, 0.38); padding: 15px 3.5%; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+        .rosea-brand { font-family: var(--font-great-vibes), cursive; font-size: 2.75rem; color: var(--champagne); text-decoration: none; line-height: 1; white-space: nowrap; flex-shrink: 0; transition: transform 0.25s ease, text-shadow 0.25s ease; }
+        .rosea-brand:hover { transform: scale(1.05); text-shadow: 0 0 18px rgba(230, 202, 148, 0.7); }
+        .rosea-brand span { color: var(--gold); }
+        .rosea-nav ul { list-style: none; display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+        .rosea-nav-link { position: relative; display: inline-flex; align-items: center; gap: 7px; text-decoration: none; font-family: var(--font-cormorant), serif; font-size: 1.28rem; font-weight: 700; padding: 7px 16px; border-radius: 999px; white-space: nowrap; background: rgba(249, 247, 242, 0.04); border: 1px solid rgba(198, 164, 103, 0.28); transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease; }
+        .rosea-nav-link:hover { transform: translateY(-2px) scale(1.05); border-color: var(--gold-soft); box-shadow: 0 0 16px rgba(230, 202, 148, 0.42); }
+        .nav-g-warm { color: var(--gold-soft); }
+        .nav-g-champagne { color: var(--champagne); }
+        .nav-g-sand { color: var(--sand-gold); }
+        .rosea-nav-link.is-active { color: var(--emerald-deep); background: linear-gradient(120deg, #fff4d6 0%, var(--gold-soft) 45%, var(--gold) 100%); background-size: 220% auto; border: 1.5px solid #fff5dc; animation: activeNavGoldGlow 3s ease-in-out infinite; }
+        .active-nav-star { font-size: 0.85rem; color: var(--emerald-deep); animation: starPulse 2.6s ease-in-out infinite; }
+
+        .rosea-actions { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
+        .lang-wrap { position: relative; }
+        .lang-btn { position: relative; display: inline-flex; align-items: center; gap: 7px; background: var(--emerald-deep); border: 1px solid rgba(230, 202, 148, 0.55); border-radius: 999px; color: var(--gold-soft); font-weight: 700; font-size: 0.96rem; padding: 8px 15px; cursor: pointer; white-space: nowrap; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .lang-btn:hover { transform: translateY(-2px); box-shadow: 0 0 16px rgba(230, 202, 148, 0.45); }
+        .lang-dropdown { position: absolute; top: calc(100% + 8px); right: 0; min-width: 88px; background: rgba(17, 42, 36, 0.98); border: 1px solid rgba(230, 202, 148, 0.6); border-radius: 14px; padding: 6px; display: flex; flex-direction: column; gap: 3px; z-index: 120; box-shadow: 0 14px 28px rgba(0, 0, 0, 0.42); animation: popIn 0.18s ease; }
+        .lang-item { position: relative; border: none; background: transparent; color: var(--champagne); font-weight: 600; font-size: 0.95rem; padding: 7px 12px; border-radius: 9px; cursor: pointer; transition: background 0.2s ease, transform 0.2s ease; }
+        .lang-item:hover { background: rgba(198, 164, 103, 0.22); transform: translateX(2px); }
+        .lang-item.selected { background: rgba(198, 164, 103, 0.3); color: #fff2d4; font-weight: 700; }
+        .account-pill { position: relative; text-decoration: none; font-size: 1rem; font-weight: 700; color: var(--emerald); background: var(--gold-soft); padding: 8px 18px; border-radius: 999px; white-space: nowrap; transition: transform 0.22s ease, box-shadow 0.22s ease; }
+        .account-pill:hover { transform: translateY(-2px) scale(1.06); box-shadow: 0 0 22px rgba(255, 244, 214, 0.8); }
+        .mobile-toggle { display: none; background: var(--emerald-deep); border: 1px solid rgba(198, 164, 103, 0.5); border-radius: 10px; padding: 6px 13px; font-size: 1.35rem; color: var(--gold-soft); cursor: pointer; }
+
+        .atelier-shimmer-hero { position: relative; display: inline-block; font-family: var(--font-great-vibes), cursive; font-size: clamp(3rem, 5.4vw, 4.55rem); font-weight: 400; line-height: 1.15; padding: 0 20px 12px; background: linear-gradient(115deg, #183a32 0%, #7d5c20 28%, #c6a467 52%, #4b3713 76%, #183a32 100%); background-size: 220% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: goldShimmerWave 6s ease-in-out infinite; }
+        .atelier-shimmer-hero::after { content: ""; position: absolute; left: 6%; bottom: 0; width: 88%; height: 1.5px; background: linear-gradient(90deg, transparent, rgba(198, 164, 103, 0.85), #7d5c20, rgba(198, 164, 103, 0.85), transparent); }
+        .atelier-shimmer-sec { position: relative; display: inline-block; font-family: var(--font-great-vibes), cursive; font-size: clamp(2.5rem, 4.2vw, 3.7rem); font-weight: 400; line-height: 1.15; padding: 0 14px 10px; background: linear-gradient(115deg, #f9f7f2 0%, #ebd098 30%, #c6a467 52%, #fff2d4 75%, #e6ca94 100%); background-size: 220% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: goldShimmerWave 6s ease-in-out infinite; white-space: nowrap; flex-shrink: 0; }
+        .atelier-shimmer-sec::after { content: ""; position: absolute; left: 8%; bottom: 0; width: 84%; height: 1.5px; background: linear-gradient(90deg, transparent, rgba(230, 202, 148, 0.85), var(--gold), rgba(230, 202, 148, 0.85), transparent); }
+        .atelier-shimmer-vip { position: relative; display: inline-block; max-width: 100%; font-family: var(--font-great-vibes), cursive; font-size: clamp(2.05rem, 3.1vw, 2.95rem); font-weight: 400; line-height: 1.18; padding: 0 10px 8px; background: linear-gradient(115deg, #f9f7f2 0%, #ebd098 30%, #c6a467 52%, #fff2d4 75%, #e6ca94 100%); background-size: 220% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: goldShimmerWave 6s ease-in-out infinite; white-space: nowrap; }
+        .atelier-shimmer-vip::after { content: ""; position: absolute; left: 4%; bottom: 0; width: 92%; height: 1.5px; background: linear-gradient(90deg, transparent, rgba(230, 202, 148, 0.85), var(--gold), rgba(230, 202, 148, 0.85), transparent); }
+        .star-ornament, .star-ornament-light { font-family: var(--font-cormorant), serif; color: var(--gold); -webkit-text-fill-color: var(--gold); font-size: 0.6em; margin: 0 10px; display: inline-block; vertical-align: middle; animation: starPulse 3.2s ease-in-out infinite; }
+
+        .guide-stage { position: relative; min-height: 100vh; background: radial-gradient(circle at 12% 14%, rgba(230, 216, 188, 0.22), transparent 46%), radial-gradient(circle at 88% 24%, rgba(198, 164, 103, 0.28), transparent 48%), linear-gradient(160deg, var(--emerald-rich) 0%, var(--emerald) 48%, var(--emerald-deep) 100%); padding-top: 98px; }
+        .ambient-orb { position: fixed; border-radius: 999px; pointer-events: none; z-index: 0; filter: blur(44px); animation: auraDrift 8.5s ease-in-out infinite; }
+        .ambient-orb.one { width: 340px; height: 340px; top: 15%; left: 5%; background: radial-gradient(circle, rgba(230, 216, 188, 0.26), transparent 72%); }
+        .ambient-orb.two { width: 400px; height: 400px; bottom: 14%; right: 5%; background: radial-gradient(circle, rgba(198, 164, 103, 0.28), transparent 72%); animation-delay: -4s; }
+        .sparkle-star { position: fixed; border-radius: 2px; background: linear-gradient(135deg, var(--champagne), var(--gold-soft)); box-shadow: 0 0 14px rgba(255, 244, 214, 0.85); pointer-events: none; z-index: 0; animation: sparkleTwinkle 3.6s ease-in-out infinite; }
+
+        .guide-main { position: relative; z-index: 1; max-width: 1340px; margin: 0 auto; padding: 34px 4% 78px; display: flex; flex-direction: column; gap: 52px; animation: fadeUpSoft 0.45s ease both; }
+
+        .guide-hero { position: relative; overflow: hidden; background: linear-gradient(135deg, rgba(249, 247, 242, 0.98) 0%, rgba(223, 208, 176, 0.95) 60%, rgba(230, 202, 148, 0.96) 100%); color: var(--ink-on-champagne); border: 2px solid rgba(198, 164, 103, 0.88); border-radius: 28px; padding: 38px 42px; display: flex; align-items: center; justify-content: space-between; gap: 28px; flex-wrap: wrap; box-shadow: 0 24px 52px rgba(0, 0, 0, 0.34); }
+        .guide-hero::after { content: ""; position: absolute; top: -55%; left: -120%; width: 60%; height: 210%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent); transform: rotate(22deg); animation: shimmerSweep 4.2s ease-in-out infinite; pointer-events: none; }
+        .guide-eyebrow { font-size: 0.98rem; font-weight: 700; letter-spacing: 2.6px; text-transform: uppercase; color: #7d5c20; margin-bottom: 10px; }
+        .guide-hero-sub { font-size: 1.24rem; line-height: 1.72; color: var(--ink-muted-champagne); margin-top: 14px; max-width: 790px; font-weight: 500; }
+
+        .hero-cta-btn { position: relative; z-index: 2; overflow: visible; text-decoration: none; background: linear-gradient(135deg, var(--emerald), var(--emerald-rich)); color: var(--champagne); border: 1.5px solid rgba(255, 244, 214, 0.95); padding: 15px 30px; border-radius: 999px; font-size: 1.12rem; font-weight: 700; display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; flex-shrink: 0; animation: goldRingPulse 2.8s ease-in-out infinite; transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease; }
+        .hero-cta-btn:hover { transform: translateY(-3px) scale(1.06); box-shadow: 0 18px 36px rgba(24, 58, 50, 0.5), 0 0 32px rgba(255, 244, 214, 0.8); }
+        .hero-cta-btn:active { transform: scale(0.94); }
+
+        .sec-head {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 24px;
-          flex-wrap: wrap;
-          box-shadow: 0 22px 48px rgba(0, 0, 0, 0.3), 0 0 28px rgba(222, 193, 136, 0.16);
-          transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+          flex-wrap: nowrap;
+          margin-bottom: 22px;
         }
-
-        .guide-hero:hover {
-          transform: translateY(-4px) scale(1.006);
-          box-shadow: 0 28px 58px rgba(0, 0, 0, 0.36), 0 0 34px rgba(222, 193, 136, 0.25);
-        }
-
-        .guide-hero::after {
-          content: "";
-          position: absolute;
-          top: -55%;
-          left: -120%;
-          width: 60%;
-          height: 210%;
-          background: linear-gradient(
-            90deg,
-            transparent,
-            rgba(255, 255, 255, 0.5),
-            transparent
-          );
-          transform: rotate(22deg);
-          animation: shimmerSweep 4.4s ease-in-out infinite;
-          pointer-events: none;
-        }
-
-        .guide-eyebrow {
-          font-size: 0.76rem;
-          font-weight: 700;
-          letter-spacing: 3px;
-          text-transform: uppercase;
-          color: #7d5c20;
-          margin-bottom: 8px;
-        }
-
-        .guide-hero-sub {
-          font-size: 0.92rem;
-          line-height: 1.65;
-          color: var(--ink-muted-champagne);
-          margin-top: 12px;
-          max-width: 660px;
-        }
-
-        .hero-cta-btn {
-          position: relative;
-          z-index: 2;
-          overflow: hidden;
-          text-decoration: none;
-          background: linear-gradient(135deg, var(--emerald), var(--emerald-rich));
-          color: var(--champagne);
-          border: 1px solid rgba(222, 193, 136, 0.78);
-          padding: 12px 24px;
-          border-radius: 999px;
-          font-size: 0.84rem;
-          font-weight: 700;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          animation: goldRingPulse 3s ease-in-out infinite;
-          transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, filter 0.24s ease;
-        }
-
-        .hero-cta-btn:hover {
-          transform: translateY(-3px) scale(1.04);
-          filter: brightness(1.08);
-          box-shadow: 0 16px 32px rgba(24, 58, 50, 0.44), 0 0 24px rgba(222, 193, 136, 0.48);
-        }
-
-        .sec-head {
-          display: flex;
-          align-items: baseline;
-          justify-content: space-between;
-          gap: 12px;
-          flex-wrap: wrap;
-          margin-bottom: 18px;
-        }
-
         .sec-sub {
-          font-size: 0.86rem;
+          font-size: 1.24rem;
+          line-height: 1.5;
           color: var(--sand-gold);
+          font-weight: 500;
+          text-align: right;
+          max-width: 560px;
         }
 
-        .faq-grid {
+        .faq-rows { display: flex; flex-direction: column; gap: 12px; }
+        .faq-row {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 14px;
+          gap: 12px;
+          align-items: stretch;
         }
-
         .faq-card {
           position: relative;
-          overflow: hidden;
-          background: linear-gradient(
-            155deg,
-            rgba(249, 247, 242, 0.96),
-            rgba(223, 208, 176, 0.9)
-          );
+          overflow: visible;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          background: linear-gradient(155deg, rgba(249, 247, 242, 0.98), rgba(223, 208, 176, 0.94));
           color: var(--ink-on-champagne);
-          border: 1px solid rgba(198, 164, 103, 0.58);
-          border-radius: 20px;
-          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
-          transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.26s ease, box-shadow 0.26s ease;
+          border: 1px solid rgba(198, 164, 103, 0.65);
+          border-radius: 14px;
+          box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
+          transition: transform 0.24s ease, border-color 0.25s ease, box-shadow 0.25s ease;
         }
-
-        .faq-card:hover {
-          transform: translateY(-4px) scale(1.012);
-          border-color: var(--gold-soft);
-          box-shadow: 0 22px 40px rgba(0, 0, 0, 0.3), 0 0 26px rgba(222, 193, 136, 0.28);
+        .faq-card:hover { transform: translateY(-2px); border-color: var(--gold-cream); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.28), 0 0 22px rgba(230, 202, 148, 0.26); }
+        .faq-card.row-open { border-color: rgba(230, 202, 148, 0.95); }
+        .faq-card.is-pulsing::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          width: 52%;
+          border-radius: 14px;
+          background: linear-gradient(90deg, transparent, rgba(255, 252, 240, 0.85), transparent);
+          pointer-events: none;
+          z-index: 3;
+          animation: faqSheenSweep 0.64s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-
-        .faq-card.open {
-          border-color: var(--gold-soft);
-          box-shadow: 0 0 0 1.5px rgba(222, 193, 136, 0.68), 0 20px 38px rgba(0, 0, 0, 0.28);
-        }
-
-        .faq-card.clicked-pop {
-          animation: cardClickPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
         .faq-btn {
           position: relative;
-          z-index: 1;
           width: 100%;
+          min-height: 78px;
           background: transparent;
           border: none;
-          padding: 16px 18px;
+          padding: 13px 16px;
           text-align: left;
           color: var(--emerald);
-          font-size: 0.88rem;
+          font-family: var(--font-cormorant), serif;
+          font-size: 1.52rem;
           font-weight: 700;
-          line-height: 1.45;
+          line-height: 1.38;
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 14px;
-          transition: background 0.22s ease;
+          gap: 10px;
         }
-
-        .faq-btn:hover {
-          background: rgba(255, 255, 255, 0.24);
-        }
-
+        .faq-btn-label { position: relative; z-index: 1; min-width: 0; flex: 1; }
         .faq-icon {
-          width: 28px;
-          height: 28px;
+          position: relative;
+          z-index: 1;
+          width: 32px;
+          height: 32px;
           border-radius: 999px;
-          background: rgba(24, 58, 50, 0.12);
+          background: rgba(24, 58, 50, 0.14);
           color: var(--emerald);
-          border: 1px solid rgba(24, 58, 50, 0.22);
-          font-size: 1rem;
+          border: 1px solid rgba(24, 58, 50, 0.32);
+          font-size: 1.38rem;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.24s ease, color 0.24s ease, box-shadow 0.24s ease;
+          transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease, color 0.28s ease, box-shadow 0.28s ease;
         }
-
         .faq-card.open .faq-icon {
           background: linear-gradient(135deg, var(--emerald), var(--emerald-rich));
-          color: var(--champagne);
-          transform: rotate(180deg) scale(1.06);
+          color: var(--gold-cream);
+          box-shadow: 0 0 14px rgba(198, 164, 103, 0.65);
+          transform: rotate(180deg) scale(1.08);
         }
 
+        .faq-drawer {
+          display: grid;
+          grid-template-rows: 0fr;
+          flex: 1 1 auto;
+          border-radius: 0 0 14px 14px;
+          overflow: hidden;
+          transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .faq-card.row-open .faq-drawer {
+          grid-template-rows: 1fr;
+        }
+        .faq-drawer-inner {
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
         .faq-answer {
-          position: relative;
-          z-index: 1;
-          padding: 12px 18px 18px;
-          font-size: 0.85rem;
-          line-height: 1.65;
+          flex: 1 1 auto;
+          padding: 12px 16px 15px;
+          font-size: 1.18rem;
+          line-height: 1.74;
           color: var(--ink-muted-champagne);
-          border-top: 1px solid rgba(24, 58, 50, 0.16);
-          background: rgba(255, 255, 255, 0.26);
-          animation: fadeUpSoft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+          border-top: 1px solid rgba(24, 58, 50, 0.15);
+          background: rgba(255, 255, 255, 0.46);
+        }
+        .faq-answer-placeholder {
+          flex: 1 1 auto;
+          min-height: 86px;
+          border-top: 1px solid rgba(24, 58, 50, 0.1);
+          background: rgba(249, 247, 242, 0.56);
         }
 
         .tools-grid {
           display: grid;
-          grid-template-columns: 1.15fr 0.85fr;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 22px;
-          align-items: start;
+          align-items: stretch;
         }
 
         .calc-panel {
           position: relative;
           overflow: hidden;
-          background: linear-gradient(
-            155deg,
-            rgba(249, 247, 242, 0.96),
-            rgba(223, 208, 176, 0.9)
-          );
+          min-width: 0;
+          height: 100%;
+          background:
+            radial-gradient(circle at 8% 6%, rgba(255, 244, 214, 0.58), transparent 36%),
+            radial-gradient(circle at 95% 92%, rgba(198, 164, 103, 0.32), transparent 42%),
+            linear-gradient(155deg, rgba(250, 247, 240, 0.99), rgba(225, 208, 172, 0.96));
           color: var(--ink-on-champagne);
-          border: 1px solid rgba(198, 164, 103, 0.72);
-          border-radius: 24px;
+          border: 1.5px solid var(--gold);
+          border-radius: 22px;
           padding: 26px;
           display: flex;
           flex-direction: column;
-          gap: 18px;
-          box-shadow: 0 20px 44px rgba(0, 0, 0, 0.26);
-        }
-
-        .two-col {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 14px;
-        }
-
-        .champagne-label {
-          display: block;
-          font-size: 0.75rem;
-          font-weight: 700;
-          letter-spacing: 0.4px;
-          color: var(--emerald);
-          margin-bottom: 6px;
-        }
-
-        .champagne-input,
-        .champagne-select {
-          width: 100%;
-          background: rgba(251, 249, 245, 0.84);
-          color: var(--emerald-deep);
-          border: 1px solid rgba(24, 58, 50, 0.25);
-          border-radius: 12px;
-          padding: 10px 13px;
-          font-size: 0.86rem;
-          font-weight: 600;
-          outline: none;
-        }
-
-        .active-vip-readout {
-          background: rgba(251, 249, 245, 0.72);
-          border: 1px dashed rgba(24, 58, 50, 0.35);
-          border-radius: 12px;
-          padding: 10px 13px;
-          display: flex;
-          align-items: center;
           justify-content: space-between;
-          gap: 10px;
-          font-size: 0.83rem;
-          font-weight: 700;
-          color: var(--emerald);
+          gap: 18px;
+          box-shadow: 0 20px 44px rgba(0, 0, 0, 0.28);
+          animation: borderBreath 4.2s ease-in-out infinite;
+          transition: transform 0.28s ease;
+        }
+        .calc-panel.is-pulsing {
+          animation: calcUpdatePulse 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .calc-panel::after {
+          content: "";
+          position: absolute;
+          top: -60%;
+          left: -130%;
+          width: 48%;
+          height: 220%;
+          background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+          transform: rotate(22deg);
+          animation: shimmerSweep 4.6s ease-in-out infinite;
+          pointer-events: none;
         }
 
-        .pills-row {
-          display: flex;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
+        .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .two-col > div { min-width: 0; }
+        .champagne-label { display: block; font-size: 1.04rem; font-weight: 700; letter-spacing: 0.35px; color: var(--emerald); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .guest-pill {
-          border: 1px solid rgba(24, 58, 50, 0.3);
-          background: rgba(251, 249, 245, 0.74);
-          color: var(--emerald);
-          border-radius: 999px;
-          padding: 7px 14px;
-          font-size: 0.8rem;
+        .champagne-input { width: 100%; background: rgba(255, 253, 248, 0.95); color: var(--emerald-deep); border: 1.5px solid rgba(198, 164, 103, 0.85); border-radius: 14px; padding: 12px 16px; font-size: 1.18rem; font-weight: 700; outline: none; transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+        .champagne-input:focus { transform: translateY(-1px); border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(198, 164, 103, 0.42); }
+
+        .fancy-select-wrap { position: relative; }
+        .fancy-select-wrap::after {
+          content: "✦ ▾";
+          position: absolute;
+          right: 16px;
+          top: 50%;
+          transform: translateY(-50%);
+          font-size: 0.98rem;
           font-weight: 700;
+          color: var(--emerald);
+          pointer-events: none;
+          transition: transform 0.22s ease;
+        }
+        .fancy-select-wrap:focus-within::after {
+          transform: translateY(-50%) scale(1.18) rotate(12deg);
+        }
+        .champagne-select {
+          appearance: none;
+          width: 100%;
+          background: linear-gradient(135deg, var(--champagne) 0%, var(--champagne-warm) 55%, var(--gold-soft) 100%);
+          color: var(--emerald-deep);
+          border: 1.6px solid var(--gold);
+          border-radius: 14px;
+          padding: 13px 64px 13px 18px;
+          font-size: 1.18rem;
+          font-weight: 700;
+          outline: none;
           cursor: pointer;
-          transition: all 0.22s ease;
-        }
-
-        .guest-pill.active {
-          background: linear-gradient(135deg, var(--emerald), var(--emerald-rich));
-          color: var(--champagne);
-          border-color: var(--gold-soft);
-        }
-
-        .emerald-summary {
-          position: relative;
+          white-space: nowrap;
           overflow: hidden;
-          background: linear-gradient(135deg, var(--emerald), var(--emerald-deep));
-          color: var(--champagne);
-          border: 1px solid rgba(222, 193, 136, 0.68);
-          border-radius: 18px;
-          padding: 18px;
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 14px;
+          text-overflow: ellipsis;
+          box-shadow: 0 6px 18px rgba(24, 58, 50, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+          transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
         }
-
-        .summary-caption {
-          font-size: 0.73rem;
-          color: var(--gold-soft);
-          font-weight: 600;
+        .champagne-select:hover {
+          transform: translateY(-2px);
+          border-color: var(--emerald);
+          box-shadow: 0 10px 24px rgba(198, 164, 103, 0.42);
         }
-
-        .summary-value {
-          font-family: var(--font-cormorant), serif;
-          font-size: 1.82rem;
+        .champagne-select option {
+          background: var(--champagne);
+          color: var(--emerald-deep);
           font-weight: 700;
-          color: var(--champagne);
-          margin-top: 2px;
-          display: inline-block;
-          animation: badgeBounce 0.38s cubic-bezier(0.22, 1, 0.36, 1);
         }
+
+        .active-vip-readout { background: linear-gradient(135deg, rgba(255, 252, 244, 0.92), rgba(235, 219, 184, 0.72)); border: 1.5px solid var(--gold); border-radius: 14px; padding: 12px 14px; min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 1.06rem; font-weight: 700; color: var(--emerald); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .active-vip-readout > span { overflow: hidden; text-overflow: ellipsis; }
+
+        .pills-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+        .guest-pill { position: relative; overflow: visible; border: 1.5px solid rgba(24, 58, 50, 0.34); background: rgba(255, 252, 245, 0.92); color: var(--emerald); border-radius: 999px; padding: 9px 8px; font-size: 0.94rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; transition: transform 0.22s ease, box-shadow 0.22s ease; }
+        .guest-pill:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 0 18px rgba(198, 164, 103, 0.55); }
+        .guest-pill:active { transform: scale(0.94); }
+        .guest-pill.active { background: linear-gradient(135deg, var(--emerald), var(--emerald-rich)); color: var(--gold-cream); border-color: var(--gold-soft); box-shadow: 0 8px 22px rgba(24, 58, 50, 0.38), 0 0 14px rgba(230, 202, 148, 0.45); }
+
+        .emerald-summary { position: relative; overflow: hidden; background: linear-gradient(135deg, var(--emerald), var(--emerald-deep)); color: var(--champagne); border: 1.5px solid var(--gold-soft); border-radius: 18px; padding: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.28); }
+        .emerald-summary > div { min-width: 0; }
+        .summary-caption { display: block; font-size: 0.98rem; color: var(--gold-soft); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 24px; line-height: 24px; }
+        .summary-value { font-family: var(--font-cormorant), serif; font-size: 2.35rem; font-weight: 700; color: var(--gold-cream); margin-top: 4px; white-space: nowrap; display: inline-block; text-shadow: 0 0 14px rgba(255, 244, 214, 0.45); animation: badgeBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
 
         .vip-guide-panel {
           position: relative;
           overflow: hidden;
+          min-width: 0;
+          height: 100%;
           background: linear-gradient(155deg, var(--emerald-rich), var(--emerald-deep));
           color: var(--champagne);
-          border: 1px solid rgba(198, 164, 103, 0.68);
-          border-radius: 24px;
+          border: 1.5px solid var(--gold);
+          border-radius: 22px;
           padding: 26px;
           display: flex;
           flex-direction: column;
-          gap: 14px;
-          box-shadow: 0 20px 44px rgba(0, 0, 0, 0.3);
+          justify-content: flex-start;
+          gap: 24px;
+          box-shadow: 0 20px 44px rgba(0, 0, 0, 0.28);
+          animation: borderBreath 4.2s ease-in-out infinite;
         }
+        .vip-guide-desc { font-size: 1.14rem; color: var(--sand-gold); margin-top: 8px; line-height: 1.52; }
 
-        .tier-guide-card {
-          position: relative;
-          overflow: hidden;
-          background: rgba(249, 247, 242, 0.08);
-          border: 1px solid rgba(198, 164, 103, 0.35);
-          border-radius: 16px;
-          padding: 14px 16px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          transition: all 0.24s ease;
-        }
-
-        .tier-guide-card.selected {
-          background: linear-gradient(
-            135deg,
-            rgba(249, 247, 242, 0.2),
-            rgba(222, 193, 136, 0.16)
-          );
-          border-color: var(--gold-soft);
-        }
-
-        .tier-action-btn {
-          border: 1px solid rgba(222, 193, 136, 0.65);
-          background: linear-gradient(135deg, var(--champagne), var(--gold-soft));
-          color: var(--emerald-deep);
-          border-radius: 999px;
-          padding: 6px 13px;
-          font-size: 0.74rem;
-          font-weight: 700;
-          white-space: nowrap;
-          cursor: pointer;
-        }
-
-        .tier-action-btn.is-active {
-          background: var(--emerald);
-          color: var(--gold-soft);
-          border-color: var(--gold-soft);
-        }
-
-        .floating-review-btn {
-          position: fixed;
-          z-index: 140;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 10px 18px;
-          border-radius: 999px;
-          border: 1.5px solid var(--gold-soft);
-          background: linear-gradient(
-            135deg,
-            var(--champagne-warm) 0%,
-            var(--sand-gold) 55%,
-            var(--gold) 100%
-          );
-          color: var(--emerald-deep);
-          font-family: var(--font-cormorant), serif;
-          font-size: 1.05rem;
-          font-weight: 700;
-          letter-spacing: 0.4px;
-          cursor: grab;
-          touch-action: none;
-          user-select: none;
-          box-shadow: 0 10px 24px rgba(17, 42, 36, 0.42),
-            0 0 0 2px rgba(198, 164, 103, 0.35);
-          transition: transform 0.22s ease, box-shadow 0.22s ease;
-        }
-
-        .floating-review-btn:hover {
-          transform: scale(1.06);
-          box-shadow: 0 14px 28px rgba(17, 42, 36, 0.5),
-            0 0 0 3px rgba(222, 193, 136, 0.6);
-        }
-
-        .floating-review-btn.dragging {
-          cursor: grabbing;
-          transform: scale(1.08);
-          box-shadow: 0 18px 34px rgba(17, 42, 36, 0.55),
-            0 0 0 4px rgba(222, 193, 136, 0.75);
-        }
-
-        .feedback-modal-backdrop {
-          position: fixed;
-          inset: 0;
-          z-index: 200;
-          background: rgba(17, 42, 36, 0.74);
-          backdrop-filter: blur(6px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 20px;
-          animation: popIn 0.2s ease;
-        }
-
-        .feedback-box {
-          position: relative;
-          width: 100%;
-          max-width: 600px;
-          max-height: 88vh;
-          overflow-y: auto;
-          background: linear-gradient(
-            145deg,
-            rgba(24, 58, 50, 0.98) 0%,
-            rgba(17, 42, 36, 0.99) 100%
-          );
-          color: var(--champagne-warm);
-          border: 1.5px solid rgba(198, 164, 103, 0.72);
-          border-radius: 24px;
-          padding: 28px 30px;
-          box-shadow: 0 24px 54px rgba(0, 0, 0, 0.5);
-          animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .close-modal-btn {
-          position: absolute;
-          top: 18px;
-          right: 18px;
-          width: 34px;
-          height: 34px;
-          border-radius: 50%;
-          border: 1px solid rgba(198, 164, 103, 0.55);
-          background: rgba(223, 208, 176, 0.1);
-          color: var(--sand-gold);
-          font-size: 1rem;
-          font-weight: 700;
-          cursor: pointer;
-          transition: all 0.22s ease;
-        }
-
-        .close-modal-btn:hover {
-          background: var(--gold);
-          color: var(--emerald-deep);
-          transform: rotate(90deg);
-        }
-
-        .feedback-title {
-          font-family: var(--font-cormorant), serif;
-          font-size: 1.9rem;
-          font-weight: 700;
-          color: var(--gold);
-          margin-bottom: 4px;
-          padding-right: 36px;
-        }
-
-        .feedback-desc {
-          font-size: 0.88rem;
-          color: var(--sand-gold);
-          margin-bottom: 18px;
-        }
-
-        .feedback-form {
-          display: grid;
-          grid-template-columns: 1fr;
-          gap: 15px;
-        }
-
-        .field-col {
+        .tier-guide-list {
           display: flex;
           flex-direction: column;
-          gap: 7px;
+          gap: 22px;
+          flex: 1 1 auto;
+          justify-content: space-between;
         }
-
-        .field-lbl {
-          font-size: 0.74rem;
-          font-weight: 700;
-          letter-spacing: 0.7px;
-          text-transform: uppercase;
-          color: var(--sand-gold);
-        }
-
-        .field-ctrl,
-        .field-area {
-          width: 100%;
-          background: linear-gradient(
-            135deg,
-            var(--sand-deep) 0%,
-            var(--bronze-sand) 100%
-          );
-          border: 1.5px solid var(--gold);
-          border-radius: 12px;
-          padding: 10px 14px;
-          color: var(--emerald-deep);
-          font-family: var(--font-jakarta), sans-serif;
-          font-size: 0.88rem;
-          font-weight: 600;
-          outline: none;
-        }
-
-        .field-area {
-          min-height: 88px;
-          resize: vertical;
-        }
-
-        .branch-selector-grid,
-        .stars-group {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-        }
-
-        .branch-choice-btn,
-        .star-chip {
-          padding: 8px 15px;
-          border-radius: 999px;
-          border: 1px solid var(--gold-soft);
-          background: var(--sand-gold);
-          color: var(--emerald-deep);
-          font-size: 0.82rem;
-          font-weight: 700;
-          cursor: pointer;
-          transition: all 0.22s ease;
-        }
-
-        .branch-choice-btn.active,
-        .star-chip.active {
-          background: linear-gradient(135deg, var(--gold-soft), var(--gold));
-          box-shadow: 0 6px 16px rgba(198, 164, 103, 0.42);
-        }
-
-        .send-btn {
-          justify-self: start;
-          padding: 11px 28px;
-          border-radius: 999px;
-          border: none;
-          background: linear-gradient(135deg, var(--gold-soft), var(--gold));
-          color: var(--emerald-deep);
-          font-size: 0.88rem;
-          font-weight: 700;
-          cursor: pointer;
-        }
-
-        .sent-note {
-          background: rgba(198, 164, 103, 0.22);
-          border: 1px solid var(--gold);
-          color: var(--champagne-warm);
-          border-radius: 12px;
-          padding: 10px 14px;
-          font-size: 0.86rem;
-        }
-
-        .rosea-footer {
+        .tier-guide-card {
           position: relative;
-          z-index: 1;
-          border-top: 1px solid rgba(198, 164, 103, 0.4);
-          background: var(--emerald-deep);
-          color: var(--sand-gold);
-          padding: 20px 4%;
+          overflow: visible;
+          background: rgba(249, 247, 242, 0.08);
+          border: 1px solid rgba(230, 202, 148, 0.45);
+          border-radius: 16px;
+          padding: 16px 18px;
+          min-height: 94px;
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 14px;
-          flex-wrap: wrap;
-          font-size: 0.82rem;
+          transition: transform 0.24s ease, border-color 0.24s ease, background 0.24s ease, box-shadow 0.24s ease;
         }
+        .tier-guide-card > div:first-child { min-width: 0; flex: 1; }
+        .tier-guide-card:hover { transform: translateX(4px); border-color: var(--gold-soft); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25), 0 0 18px rgba(230, 202, 148, 0.22); }
+        .tier-guide-card.selected {
+          background: linear-gradient(135deg, rgba(249, 247, 242, 0.18), rgba(222, 193, 136, 0.16));
+          border-color: var(--gold-cream);
+          box-shadow: 0 0 22px rgba(230, 202, 148, 0.28);
+        }
+        .tier-title { font-family: var(--font-cormorant), serif; font-size: 1.72rem; font-weight: 700; color: var(--champagne); line-height: 1.1; white-space: nowrap; }
+        .tier-meta { font-size: 1.02rem; font-weight: 700; color: var(--gold-cream); background: rgba(222, 193, 136, 0.16); border: 1px solid rgba(230, 202, 148, 0.36); padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+        .tier-perks { font-size: 1.12rem; color: var(--sand-gold); margin-top: 6px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+        .tier-action-btn { position: relative; overflow: visible; flex-shrink: 0; border: 1.5px solid var(--gold-cream); background: linear-gradient(135deg, var(--champagne), var(--gold-soft)); color: var(--emerald-deep); border-radius: 999px; padding: 10px 18px; font-size: 1.02rem; font-weight: 700; white-space: nowrap; cursor: pointer; transition: transform 0.22s ease, box-shadow 0.22s ease; }
+        .tier-action-btn:hover { transform: translateY(-2px) scale(1.06); box-shadow: 0 0 22px rgba(255, 244, 214, 0.8); }
+        .tier-action-btn:active { transform: scale(0.94); }
+        .tier-action-btn.is-active { background: var(--emerald-deep); color: var(--gold-cream); border-color: var(--gold-cream); box-shadow: 0 0 16px rgba(230, 202, 148, 0.5); }
 
-        .rosea-footer-links {
-          display: flex;
-          gap: 20px;
-        }
+        .floating-review-btn { position: fixed; z-index: 140; display: inline-flex; align-items: center; gap: 7px; padding: 12px 22px; border-radius: 999px; border: 1.5px solid var(--gold-soft); background: linear-gradient(135deg, var(--champagne-warm) 0%, var(--sand-gold) 55%, var(--gold) 100%); color: var(--emerald-deep); font-family: var(--font-cormorant), serif; font-size: 1.38rem; font-weight: 700; white-space: nowrap; cursor: grab; touch-action: none; user-select: none; animation: floatPulse 3.2s ease-in-out infinite; transition: transform 0.2s ease; }
+        .floating-review-btn:hover { transform: scale(1.07); }
+        .feedback-modal-backdrop { position: fixed; inset: 0; z-index: 200; background: rgba(17, 42, 36, 0.78); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 22px; animation: popIn 0.2s ease; }
+        .feedback-box { position: relative; width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto; background: linear-gradient(145deg, rgba(24, 58, 50, 0.99), rgba(17, 42, 36, 1)); color: var(--champagne-warm); border: 1.8px solid rgba(198, 164, 103, 0.85); border-radius: 26px; padding: 32px 34px; box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55); }
+        .close-modal-btn { position: absolute; top: 20px; right: 20px; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(198, 164, 103, 0.65); background: rgba(223, 208, 176, 0.14); color: var(--sand-gold); font-size: 1.3rem; font-weight: 700; cursor: pointer; transition: transform 0.22s ease, background 0.22s ease; }
+        .close-modal-btn:hover { transform: rotate(90deg) scale(1.08); background: rgba(198, 164, 103, 0.28); }
+        .feedback-title { font-family: var(--font-cormorant), serif; font-size: 2.55rem; font-weight: 700; color: var(--gold); margin-bottom: 6px; padding-right: 46px; }
+        .feedback-desc { font-size: 1.18rem; line-height: 1.6; color: var(--sand-gold); margin-bottom: 20px; }
+        .feedback-form { display: grid; grid-template-columns: 1fr; gap: 17px; }
+        .field-col { display: flex; flex-direction: column; gap: 8px; }
+        .field-lbl { font-size: 1.04rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--sand-gold); }
+        .field-ctrl, .field-area { width: 100%; background: linear-gradient(135deg, var(--sand-deep) 0%, var(--bronze-sand) 100%); border: 1.5px solid var(--gold); border-radius: 14px; padding: 13px 16px; color: var(--emerald-deep); font-size: 1.12rem; font-weight: 600; outline: none; transition: box-shadow 0.2s ease, border-color 0.2s ease; }
+        .field-ctrl:focus, .field-area:focus { border-color: var(--gold-cream); box-shadow: 0 0 0 3px rgba(230, 202, 148, 0.38); }
+        .field-area { min-height: 112px; resize: vertical; }
+        .branch-selector-grid, .stars-group { display: flex; flex-wrap: wrap; gap: 10px; }
+        .branch-choice-btn, .star-chip { position: relative; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--gold-soft); background: var(--sand-gold); color: var(--emerald-deep); font-size: 1.04rem; font-weight: 700; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .branch-choice-btn:hover, .star-chip:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 0 14px rgba(230, 202, 148, 0.55); }
+        .branch-choice-btn.active, .star-chip.active { background: linear-gradient(135deg, var(--gold-soft), var(--gold)); box-shadow: 0 0 16px rgba(255, 244, 214, 0.65); }
+        .send-btn { position: relative; overflow: visible; justify-self: start; padding: 14px 34px; border-radius: 999px; border: 1.5px solid var(--gold-cream); background: linear-gradient(135deg, var(--gold-soft), var(--gold)); color: var(--emerald-deep); font-size: 1.16rem; font-weight: 700; cursor: pointer; transition: transform 0.22s ease, box-shadow 0.22s ease; }
+        .send-btn:hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 0 22px rgba(255, 244, 214, 0.78); }
+        .sent-note { background: rgba(198, 164, 103, 0.24); border: 1px solid var(--gold); color: var(--champagne-warm); border-radius: 14px; padding: 14px 18px; font-size: 1.14rem; animation: popIn 0.25s ease; }
 
-        .rosea-footer-links a {
-          color: var(--gold-soft);
-          text-decoration: none;
-          font-weight: 600;
-        }
+        .rosea-footer { position: relative; z-index: 1; border-top: 1px solid rgba(198, 164, 103, 0.42); background: var(--emerald-deep); color: var(--sand-gold); padding: 24px 4%; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 1.14rem; }
+        .rosea-footer-links { display: flex; gap: 22px; }
+        .rosea-footer-links a { color: var(--gold-soft); text-decoration: none; font-weight: 600; transition: color 0.2s ease, text-shadow 0.2s ease; }
+        .rosea-footer-links a:hover { color: var(--gold-cream); text-shadow: 0 0 12px rgba(255, 244, 214, 0.75); }
 
         @media (max-width: 1180px) {
-          .rosea-nav {
-            display: none;
-          }
-          .rosea-nav.open {
-            display: block;
-            position: absolute;
-            top: 100%;
-            left: 0;
-            width: 100%;
-            background: var(--emerald);
-            padding: 20px 6%;
-            border-bottom: 1px solid rgba(198, 164, 103, 0.35);
-          }
-          .rosea-nav.open ul {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 10px;
-          }
-          .mobile-toggle {
-            display: inline-block;
-          }
-          .faq-grid,
-          .tools-grid,
-          .two-col,
-          .emerald-summary {
-            grid-template-columns: 1fr;
-          }
+          .rosea-nav { display: none; }
+          .rosea-nav.open { display: block; position: absolute; top: 100%; left: 0; width: 100%; background: var(--emerald); padding: 20px 6%; border-bottom: 1px solid rgba(198, 164, 103, 0.35); }
+          .rosea-nav.open ul { flex-direction: column; align-items: flex-start; gap: 10px; }
+          .mobile-toggle { display: inline-block; }
+          .sec-head { flex-wrap: wrap; }
+          .sec-sub { text-align: left; max-width: none; }
+          .faq-row, .tools-grid, .two-col, .emerald-summary { grid-template-columns: 1fr; }
+          .pills-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
       `}</style>
+
+      <div className="click-burst-overlay" aria-hidden="true">
+        {bursts.map((b) => (
+          <React.Fragment key={b.id}>
+            <span className="burst-ring" style={{ left: `${b.x}px`, top: `${b.y}px` }} />
+            <span className="burst-spark s1" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
+            <span className="burst-spark s2" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
+            <span className="burst-spark s3" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
+            <span className="burst-spark s4" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
+          </React.Fragment>
+        ))}
+      </div>
 
       <header className="rosea-header">
         <Link href="/" className="rosea-brand">
@@ -2122,17 +1583,17 @@ export default function GuideAndToolsPage() {
                 <Link
                   href={item.href}
                   aria-current={item.active ? "page" : undefined}
-                  className={`rosea-nav-link ${item.tone} ${
-                    item.active ? "is-active" : ""
-                  }`}
-                  onClick={() => setMenuOpen(false)}
+                  className={`rosea-nav-link ${item.tone} ${item.active ? "is-active" : ""}`}
+                  onClick={() => {
+                    triggerActionFx(`nav-${item.href}`);
+                    setMenuOpen(false);
+                  }}
                 >
+                  {renderActionFx(`nav-${item.href}`)}
                   {item.active && (
-                    <span className="active-nav-star" aria-hidden="true">
-                      ✦
-                    </span>
+                    <span className="active-nav-star" aria-hidden="true">✦</span>
                   )}
-                  <span>{item.label}</span>
+                  <span style={{ position: "relative", zIndex: 1 }}>{item.label}</span>
                 </Link>
               </li>
             ))}
@@ -2144,11 +1605,15 @@ export default function GuideAndToolsPage() {
             <button
               type="button"
               className="lang-btn"
-              onClick={() => setLangOpen((p) => !p)}
-              aria-label="Language"
+              onClick={() => {
+                triggerActionFx("lang-toggle");
+                setLangOpen((p) => !p);
+              }}
+              aria-label={t.langAriaLabel}
             >
-              <span>{lang.toUpperCase()}</span>
-              <span>▾</span>
+              {renderActionFx("lang-toggle")}
+              <span style={{ position: "relative", zIndex: 1 }}>{lang.toUpperCase()}</span>
+              <span style={{ position: "relative", zIndex: 1 }}>▾</span>
             </button>
             {langOpen && (
               <div className="lang-dropdown">
@@ -2156,9 +1621,7 @@ export default function GuideAndToolsPage() {
                   <button
                     key={opt.code}
                     type="button"
-                    className={`lang-item ${
-                      lang === opt.code ? "selected" : ""
-                    }`}
+                    className={`lang-item ${lang === opt.code ? "selected" : ""}`}
                     onClick={() => handleLangChange(opt.code)}
                   >
                     {opt.label}
@@ -2168,15 +1631,23 @@ export default function GuideAndToolsPage() {
             )}
           </div>
 
-          <Link href="/account" className="account-pill">
-            {t.account}
+          <Link
+            href="/account"
+            className="account-pill"
+            onClick={() => triggerActionFx("account-pill")}
+          >
+            {renderActionFx("account-pill")}
+            <span style={{ position: "relative", zIndex: 1 }}>{t.account}</span>
           </Link>
 
           <button
             type="button"
             className="mobile-toggle"
-            onClick={() => setMenuOpen((p) => !p)}
-            aria-label="Menu"
+            onClick={() => {
+              triggerActionFx("mobile-toggle");
+              setMenuOpen((p) => !p);
+            }}
+            aria-label={t.menuAriaLabel}
           >
             ☰
           </button>
@@ -2212,9 +1683,14 @@ export default function GuideAndToolsPage() {
               </h1>
               <p className="guide-hero-sub">{t.heroSub}</p>
             </div>
-            <Link href="/booking" className="hero-cta-btn">
-              <span>{t.book}</span>
-              <span>✦</span>
+            <Link
+              href="/booking"
+              className="hero-cta-btn"
+              onClick={(e) => handleAnimatedBookingNav(e, "hero-book")}
+            >
+              {renderActionFx("hero-book")}
+              <span style={{ position: "relative", zIndex: 1 }}>{t.book}</span>
+              <span style={{ position: "relative", zIndex: 1 }}>✦</span>
             </Link>
           </section>
 
@@ -2228,27 +1704,47 @@ export default function GuideAndToolsPage() {
               <p className="sec-sub">{t.guideSub}</p>
             </div>
 
-            <div className="faq-grid">
-              {FAQ_ITEMS.map((item) => {
-                const isOpen = openFaqIds.includes(item.id);
-                const isPopping = pulseFaqId === item.id;
+            <div className="faq-rows">
+              {faqRows.map(([leftItem, rightItem], rowIdx) => {
+                const rowPair = [leftItem, rightItem].filter(Boolean) as FaqItem[];
+                const rowIsOpen = rowPair.some((it) => openFaqIds.includes(it.id));
+
                 return (
-                  <article
-                    key={`${item.id}-${isPopping ? "pop" : "idle"}`}
-                    className={`faq-card ${isOpen ? "open" : ""} ${
-                      isPopping ? "clicked-pop" : ""
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      className="faq-btn"
-                      onClick={() => toggleFaq(item.id)}
-                    >
-                      <span>{item.q[lang]}</span>
-                      <span className="faq-icon">{isOpen ? "−" : "+"}</span>
-                    </button>
-                    {isOpen && <div className="faq-answer">{item.a[lang]}</div>}
-                  </article>
+                  <div key={rowIdx} className="faq-row">
+                    {rowPair.map((item) => {
+                      const isOpen = openFaqIds.includes(item.id);
+                      const isPulsing = pulseFaqId === item.id;
+                      return (
+                        <article
+                          key={item.id}
+                          className={`faq-card ${isOpen ? "open" : ""} ${rowIsOpen ? "row-open" : ""} ${isPulsing ? "is-pulsing" : ""}`}
+                        >
+                          <button
+                            type="button"
+                            className="faq-btn"
+                            aria-expanded={isOpen}
+                            onClick={() => toggleFaq(item.id)}
+                          >
+                            {renderActionFx(`faq-${item.id}`)}
+                            <span className="faq-btn-label">{item.q[lang]}</span>
+                            <span className="faq-icon">
+                              {isOpen ? "−" : "+"}
+                            </span>
+                          </button>
+
+                          <div className="faq-drawer">
+                            <div className="faq-drawer-inner">
+                              {isOpen ? (
+                                <div className="faq-answer">{item.a[lang]}</div>
+                              ) : (
+                                <div className="faq-answer-placeholder" aria-hidden="true" />
+                              )}
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </div>
@@ -2261,229 +1757,197 @@ export default function GuideAndToolsPage() {
                 <span className="star-ornament-light">{t.toolsPhraseStar}</span>
                 <span>{t.toolsPhraseRight}</span>
               </h2>
-              <p className="sec-sub">{t.toolsSub}</p>
             </div>
 
             <div className="tools-grid">
-              <div className="calc-panel">
-                <div className="two-col">
+              <div className={`calc-panel ${calcGlow ? "is-pulsing" : ""}`}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                  <div className="two-col">
+                    <div>
+                      <label className="champagne-label" htmlFor="rosea-base-price">
+                        {t.basePriceLabel}
+                      </label>
+                      <input
+                        id="rosea-base-price"
+                        type="number"
+                        min={0}
+                        className="champagne-input"
+                        value={basePrice}
+                        onChange={(e) => {
+                          setBasePrice(Math.max(0, Number(e.target.value) || 0));
+                          triggerCalcPulse();
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <span className="champagne-label">{t.selectedVipLabel}</span>
+                      <div className="active-vip-readout">
+                        <span>{vipInfo.badgeText[lang]}</span>
+                        {vipTier !== "none" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerActionFx("clear-vip");
+                              setVipTier("none");
+                              triggerCalcPulse();
+                            }}
+                            style={{
+                              position: "relative",
+                              background: "transparent",
+                              border: "none",
+                              color: "#7c5d24",
+                              fontSize: "1.08rem",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              textDecoration: "underline",
+                              flexShrink: 0,
+                            }}
+                          >
+                            {renderActionFx("clear-vip")}
+                            <span style={{ position: "relative", zIndex: 1 }}>✕</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="champagne-label" htmlFor="rosea-base-price">
-                      {t.basePriceLabel}
+                    <span className="champagne-label">{t.guestsLabel}</span>
+                    <div className="pills-row">
+                      {[1, 2, 3, 4].map((count) => {
+                        const tierDisc = getGroupDiscountByGuests(count);
+                        return (
+                          <button
+                            key={count}
+                            type="button"
+                            className={`guest-pill ${guests === count ? "active" : ""}`}
+                            onClick={() => {
+                              triggerActionFx(`guest-${count}`);
+                              setGuests(count);
+                              triggerCalcPulse();
+                            }}
+                          >
+                            {renderActionFx(`guest-${count}`)}
+                            <span style={{ position: "relative", zIndex: 1 }}>
+                              {count} {t.guestUnit}
+                              {tierDisc > 0 ? ` · -${tierDisc}%` : ""}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="champagne-label" htmlFor="rosea-special-disc">
+                      {t.specialDiscountLabel}
                     </label>
-                    <input
-                      id="rosea-base-price"
-                      type="number"
-                      min={10}
-                      className="champagne-input"
-                      value={basePrice}
-                      onChange={(e) => {
-                        setBasePrice(Number(e.target.value) || 0);
-                        triggerCalcPulse();
-                      }}
-                    />
-                  </div>
-
-                  <div>
-                    <span className="champagne-label">{t.selectedVipLabel}</span>
-                    <div className="active-vip-readout">
-                      <span>{vipInfo.badgeText[lang]}</span>
-                      {vipTier !== "none" && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setVipTier("none");
-                            triggerCalcPulse();
-                          }}
-                          style={{
-                            background: "transparent",
-                            border: "none",
-                            color: "#7c5d24",
-                            fontSize: "0.75rem",
-                            fontWeight: 700,
-                            cursor: "pointer",
-                            textDecoration: "underline",
-                          }}
-                        >
-                          ✕
-                        </button>
-                      )}
+                    <div className="fancy-select-wrap">
+                      <select
+                        id="rosea-special-disc"
+                        className="champagne-select"
+                        value={specialDiscount}
+                        onChange={(e) => {
+                          triggerActionFx("special-disc");
+                          setSpecialDiscount(Number(e.target.value));
+                          triggerCalcPulse();
+                        }}
+                      >
+                        <option value={0}>{t.discountNone}</option>
+                        <option value={5}>{t.discountStudent}</option>
+                        <option value={10}>{t.discountBirthday}</option>
+                      </select>
                     </div>
                   </div>
-                </div>
 
-                <div>
-                  <span className="champagne-label">{t.guestsLabel}</span>
-                  <div className="pills-row">
-                    {[1, 2, 3, 4].map((count) => {
-                      const tierDisc = getGroupDiscountByGuests(count);
-                      return (
-                        <button
-                          key={count}
-                          type="button"
-                          className={`guest-pill ${
-                            guests === count ? "active" : ""
-                          }`}
-                          onClick={() => {
-                            setGuests(count);
-                            triggerCalcPulse();
-                          }}
-                        >
-                          {count} nəfər
-                          {tierDisc > 0 ? ` · -${tierDisc}%` : ""}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    className="champagne-label"
-                    htmlFor="rosea-special-disc"
-                  >
-                    {t.specialDiscountLabel}
-                  </label>
-                  <select
-                    id="rosea-special-disc"
-                    className="champagne-select"
-                    value={specialDiscount}
-                    onChange={(e) => {
-                      setSpecialDiscount(Number(e.target.value));
-                      triggerCalcPulse();
-                    }}
-                  >
-                    <option value={0}>0%</option>
-                    <option value={5}>5% (Tələbə)</option>
-                    <option value={10}>10% (Ad günü)</option>
-                  </select>
-                </div>
-
-                <div className="emerald-summary">
-                  <div>
-                    <span className="summary-caption">{t.finalPriceLabel}</span>
-                    <div
-                      key={`total-${calcPulseKey}-${estimatedTotal}`}
-                      className="summary-value"
-                    >
-                      {estimatedTotal} AZN
+                  <div className="emerald-summary">
+                    <div>
+                      <span className="summary-caption">{t.finalPriceLabel}</span>
+                      <div
+                        key={`total-${calcPulseKey}-${estimatedTotal}`}
+                        className="summary-value"
+                      >
+                        {estimatedTotal} {t.currency}
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <span className="summary-caption">
-                      Ümumi endirim (maks. {MAX_DISCOUNT_PCT}%)
-                    </span>
-                    <div
-                      key={`disc-${calcPulseKey}-${totalDiscountPct}`}
-                      className="summary-value"
-                    >
-                      -{totalDiscountPct}%
+                    <div>
+                      <span className="summary-caption">
+                        {t.totalDiscountLabel} ({MAX_DISCOUNT_PCT}%)
+                      </span>
+                      <div
+                        key={`disc-${calcPulseKey}-${totalDiscountPct}`}
+                        className="summary-value"
+                      >
+                        -{totalDiscountPct}%
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <span className="summary-caption">{t.earnedPointsLabel}</span>
-                    <div
-                      key={`pts-${calcPulseKey}-${earnedPoints}`}
-                      className="summary-value"
-                    >
-                      +{earnedPoints}
+                    <div>
+                      <span className="summary-caption">{t.earnedPointsLabel}</span>
+                      <div
+                        key={`pts-${calcPulseKey}-${earnedPoints}`}
+                        className="summary-value"
+                      >
+                        +{earnedPoints}
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                  <Link href="/booking" className="hero-cta-btn">
-                    <span>{t.sendToBookingBtn}</span>
-                    <span>→</span>
+                  <Link
+                    href="/booking"
+                    className="hero-cta-btn"
+                    onClick={(e) => handleAnimatedBookingNav(e, "calc-book")}
+                  >
+                    {renderActionFx("calc-book")}
+                    <span style={{ position: "relative", zIndex: 1 }}>{t.sendToBookingBtn}</span>
+                    <span style={{ position: "relative", zIndex: 1 }}>→</span>
                   </Link>
                 </div>
               </div>
 
               <div className="vip-guide-panel">
                 <div>
-                  <h3 className="atelier-shimmer-sec">
+                  <h3 className="atelier-shimmer-vip">
                     <span>{t.vipGuidePhraseLeft}</span>
-                    <span className="star-ornament-light">
-                      {t.vipGuidePhraseStar}
-                    </span>
+                    <span className="star-ornament-light">{t.vipGuidePhraseStar}</span>
                     <span>{t.vipGuidePhraseRight}</span>
                   </h3>
-                  <p
-                    style={{
-                      fontSize: "0.84rem",
-                      color: "var(--sand-gold)",
-                      marginTop: 8,
-                      lineHeight: 1.55,
-                    }}
-                  >
-                    {t.vipGuideSub}
-                  </p>
+                  <p className="vip-guide-desc">{t.vipGuideSub}</p>
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div className="tier-guide-list">
                   {guideTiers.map((tierKey) => {
                     const info = VIP_TIER_CONFIG[tierKey];
                     const isSelected = vipTier === tierKey;
                     return (
                       <div
                         key={tierKey}
-                        className={`tier-guide-card ${
-                          isSelected ? "selected" : ""
-                        }`}
+                        className={`tier-guide-card ${isSelected ? "selected" : ""}`}
                       >
                         <div>
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 8,
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            <strong
-                              style={{
-                                fontFamily: "var(--font-cormorant), serif",
-                                fontSize: "1.25rem",
-                                color: "var(--champagne)",
-                              }}
-                            >
-                              {info.name}
-                            </strong>
-                            <span
-                              style={{
-                                fontSize: "0.72rem",
-                                fontWeight: 700,
-                                color: "var(--gold-soft)",
-                                background: "rgba(222, 193, 136, 0.14)",
-                                padding: "2px 8px",
-                                borderRadius: 999,
-                              }}
-                            >
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "nowrap", overflow: "hidden" }}>
+                            <strong className="tier-title">{info.name[lang]}</strong>
+                            <span className="tier-meta">
                               -{info.discountPct}% · {info.duration[lang]}
                             </span>
                           </div>
-                          <div
-                            style={{
-                              fontSize: "0.78rem",
-                              color: "var(--sand-gold)",
-                              marginTop: 4,
-                            }}
-                          >
-                            {info.perks[lang]}
-                          </div>
+                          <div className="tier-perks">{info.perks[lang]}</div>
                         </div>
-
                         <button
                           type="button"
-                          className={`tier-action-btn ${
-                            isSelected ? "is-active" : ""
-                          }`}
+                          className={`tier-action-btn ${isSelected ? "is-active" : ""}`}
                           onClick={() => {
+                            triggerActionFx(`tier-${tierKey}`);
                             setVipTier(tierKey);
                             triggerCalcPulse();
                           }}
                         >
-                          {isSelected ? `✦ ${t.activeTierBadge}` : t.applyTierBtn}
+                          {renderActionFx(`tier-${tierKey}`)}
+                          <span style={{ position: "relative", zIndex: 1 }}>
+                            {isSelected ? `✦ ${t.activeTierBadge}` : t.applyTierBtn}
+                          </span>
                         </button>
                       </div>
                     );
@@ -2507,13 +1971,16 @@ export default function GuideAndToolsPage() {
           onPointerCancel={handleWidgetPointerUp}
           aria-label={t.feedbackTitle}
         >
-          <span>{t.feedbackBtnLabel}</span>
+          {renderActionFx("feedback-open")}
+          <span style={{ position: "relative", zIndex: 1 }}>{t.feedbackBtnLabel}</span>
         </button>
       )}
 
       {feedbackOpen && (
         <div
           className="feedback-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
           onClick={() => setFeedbackOpen(false)}
         >
           <div className="feedback-box" onClick={(e) => e.stopPropagation()}>
@@ -2521,7 +1988,7 @@ export default function GuideAndToolsPage() {
               type="button"
               className="close-modal-btn"
               onClick={() => setFeedbackOpen(false)}
-              aria-label="Bağla"
+              aria-label={t.closeAriaLabel}
             >
               ✕
             </button>
@@ -2548,12 +2015,14 @@ export default function GuideAndToolsPage() {
                     <button
                       key={b.id}
                       type="button"
-                      className={`branch-choice-btn ${
-                        selectedBranchId === b.id ? "active" : ""
-                      }`}
-                      onClick={() => setSelectedBranchId(b.id)}
+                      className={`branch-choice-btn ${selectedBranchId === b.id ? "active" : ""}`}
+                      onClick={() => {
+                        triggerActionFx(`branch-${b.id}`);
+                        setSelectedBranchId(b.id);
+                      }}
                     >
-                      {b.label[lang]}
+                      {renderActionFx(`branch-${b.id}`)}
+                      <span style={{ position: "relative", zIndex: 1 }}>{b.label[lang]}</span>
                     </button>
                   ))}
                 </div>
@@ -2567,9 +2036,13 @@ export default function GuideAndToolsPage() {
                       key={num}
                       type="button"
                       className={`star-chip ${rating >= num ? "active" : ""}`}
-                      onClick={() => setRating(num)}
+                      onClick={() => {
+                        triggerActionFx(`rating-${num}`);
+                        setRating(num);
+                      }}
                     >
-                      {num} ★
+                      {renderActionFx(`rating-${num}`)}
+                      <span style={{ position: "relative", zIndex: 1 }}>{num} ★</span>
                     </button>
                   ))}
                 </div>
@@ -2590,7 +2063,8 @@ export default function GuideAndToolsPage() {
               )}
 
               <button type="submit" className="send-btn">
-                {t.feedbackSendBtn}
+                {renderActionFx("feedback-send")}
+                <span style={{ position: "relative", zIndex: 1 }}>{t.feedbackSendBtn}</span>
               </button>
             </form>
           </div>
@@ -2600,25 +2074,13 @@ export default function GuideAndToolsPage() {
       <footer className="rosea-footer">
         <div>{t.footerText}</div>
         <div className="rosea-footer-links">
-          <a
-            href="https://www.instagram.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">
             Instagram
           </a>
-          <a
-            href="https://www.facebook.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">
             Facebook
           </a>
-          <a
-            href="https://wa.me/994504102201"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a href="https://wa.me/994504102201" target="_blank" rel="noopener noreferrer">
             WhatsApp
           </a>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
   Cormorant_Garamond,
@@ -29,7 +29,6 @@ import {
   Star,
   Cake,
   Trash2,
-  Database,
   Mail,
   MessageCircle,
   Radio,
@@ -197,18 +196,7 @@ interface AlertChannelConfig {
   autoOpenMailto: boolean;
 }
 
-interface BgStarItem {
-  id: string;
-  top: string;
-  left: string;
-  size: number;
-  variant: "gold" | "emerald" | "champagne";
-  delay: string;
-  duration: string;
-  rotate: number;
-}
-
-interface BurstEffect {
+interface ClickBurst {
   id: number;
   x: number;
   y: number;
@@ -219,14 +207,517 @@ const DEFAULT_ALERT_CONFIG: AlertChannelConfig = {
   autoOpenMailto: false,
 };
 
-function formatTimeNow(): string {
-  return new Date().toLocaleString("az-AZ", {
+const SPARKLE_DOTS = [
+  { top: "14%", left: "5%", size: 7, delay: "0s" },
+  { top: "24%", left: "94%", size: 8, delay: "1.1s" },
+  { top: "44%", left: "2.5%", size: 6, delay: "2.0s" },
+  { top: "62%", left: "96%", size: 8, delay: "0.6s" },
+  { top: "78%", left: "9%", size: 7, delay: "2.7s" },
+  { top: "88%", left: "88%", size: 6, delay: "1.6s" },
+  { top: "36%", left: "52%", size: 5, delay: "3.1s" },
+];
+
+const LOCALE_MAP: Record<Lang, string> = {
+  az: "az-AZ",
+  ru: "ru-RU",
+  en: "en-US",
+  tr: "tr-TR",
+};
+
+const UI_TEXT: Record<
+  Lang,
+  {
+    nav: {
+      home: string;
+      salons: string;
+      services: string;
+      specialists: string;
+      cards: string;
+      guide: string;
+      contact: string;
+    };
+    account: string;
+    menuLabel: string;
+    pageTitle: string;
+    pageSub: string;
+    activeBadge: string;
+    lockBtn: string;
+    lockTitle: string;
+    lockSub: string;
+    passPlaceholder: string;
+    wrongPass: string;
+    unlockBtn: string;
+    alertReady: string;
+    checkChannels: string;
+    hours24: string;
+    alertsBtn: string;
+    hideBtn: string;
+    statsUsers: string;
+    statsBookings: string;
+    statsPending: string;
+    statsReviews: string;
+    channelsTitle: string;
+    autoWhatsapp: string;
+    autoEmail: string;
+    noAlerts: string;
+    emailBtn: string;
+    whatsappBtn: string;
+    copyBtn: string;
+    copiedMsg: string;
+    copyErrMsg: string;
+    remindersTitle: string;
+    sentBadge: string;
+    sendBtn: string;
+    sessionFallback: string;
+    inquiriesTitle: string;
+    noInquiries: string;
+    answeredBadge: string;
+    pendingBadge: string;
+    replyLabel: string;
+    replyPlaceholder: string;
+    replyBtn: string;
+    reviewsTitle: string;
+    noReviews: string;
+    readBtn: string;
+    deleteBtn: string;
+    usersTitle: string;
+    noUsers: string;
+    birthdayTag: string;
+    logsTitle: string;
+    noLogs: string;
+    bookingsTitle: string;
+    filterAll: string;
+    filterActive: string;
+    filterConfirmed: string;
+    filterRescheduled: string;
+    filterCancelled: string;
+    searchPlaceholder: string;
+    noBookings: string;
+    guestsSuffix: string;
+    confirmBtn: string;
+    rescheduleBtn: string;
+    cancelBtn: string;
+    saveBtn: string;
+    closeBtn: string;
+    birthdayDiscountTitle: string;
+    confirmedState: string;
+    pendingState: string;
+    studentCardFallback: string;
+    studentVerified: string;
+    studentRejected: string;
+    studentPending: string;
+    rejectBtn: string;
+    chBrowser: string;
+    chEmail: string;
+    chWhatsapp: string;
+    chAll: string;
+    testAlertTitle: string;
+    testAlertDetail: string;
+    testSentPrefix: string;
+    noUpcoming24h: string;
+    reminderSentSummary: string;
+    reminderPendingSummary: string;
+    footer: string;
+  }
+> = {
+  az: {
+    nav: {
+      home: "Ana Səhifə",
+      salons: "Salonlar",
+      services: "Xidmətlər",
+      specialists: "Mütəxəssislər",
+      cards: "VIP & Hədiyyə Kartı",
+      guide: "Bələdçi",
+      contact: "Əlaqələr",
+    },
+    account: "Hesabım",
+    menuLabel: "Menyu",
+    pageTitle: "Admin Mərkəzi",
+    pageSub: "Rezervasiyalar, sorğular, rəylər və bildirişlər",
+    activeBadge: "Aktiv",
+    lockBtn: "Kilidlə",
+    lockTitle: "Admin Girişi",
+    lockSub: "Yalnız sayt sahibi üçün şəxsi panel",
+    passPlaceholder: "İdarəçi şifrəsi...",
+    wrongPass: "Şifrə yanlışdır.",
+    unlockBtn: "Paneli Aç",
+    alertReady: "Bildiriş kanalları hazırdır: Brauzer, E-poçt və WhatsApp.",
+    checkChannels: "Kanalları Yoxla",
+    hours24: "24 Saat",
+    alertsBtn: "Bildirişlər",
+    hideBtn: "Gizlə",
+    statsUsers: "İstifadəçilər",
+    statsBookings: "Rezervasiyalar",
+    statsPending: "Gözləyən Sorğu",
+    statsReviews: "Rəylər və Xal",
+    channelsTitle: "Bildiriş Kanalları",
+    autoWhatsapp: "WhatsApp avtomatik açılsın",
+    autoEmail: "E-poçt avtomatik açılsın",
+    noAlerts: "Bildiriş qeydi yoxdur.",
+    emailBtn: "E-poçt",
+    whatsappBtn: "WhatsApp",
+    copyBtn: "Kopyala",
+    copiedMsg: "Bildiriş mətni kopyalandı.",
+    copyErrMsg: "Mətni kopyalamaq mümkün olmadı.",
+    remindersTitle: "24 Saatlıq Xatırlatmalar",
+    sentBadge: "Göndərilib",
+    sendBtn: "Göndər",
+    sessionFallback: "Seans",
+    inquiriesTitle: "Sorğular",
+    noInquiries: "Gələn sorğu yoxdur.",
+    answeredBadge: "Cavablandı",
+    pendingBadge: "Gözləyir",
+    replyLabel: "Cavab",
+    replyPlaceholder: "Cavab yazın...",
+    replyBtn: "Cavabla",
+    reviewsTitle: "Rəylər",
+    noReviews: "Rəy daxil olmayıb.",
+    readBtn: "Oxundu",
+    deleteBtn: "Sil",
+    usersTitle: "İstifadəçilər",
+    noUsers: "Qeydiyyatlı istifadəçi yoxdur.",
+    birthdayTag: "Ad günü",
+    logsTitle: "Son Hərəkətlər",
+    noLogs: "Hərəkət yoxdur.",
+    bookingsTitle: "Rezervasiyalar",
+    filterAll: "Hamısı",
+    filterActive: "Aktiv",
+    filterConfirmed: "Təsdiqləndi",
+    filterRescheduled: "Vaxt Dəyişdirildi",
+    filterCancelled: "Ləğv Edildi",
+    searchPlaceholder: "Filial, müştəri, xidmət və ya tarix üzrə axtar...",
+    noBookings: "Uyğun rezervasiya tapılmadı.",
+    guestsSuffix: "nəfər",
+    confirmBtn: "Təsdiqlə",
+    rescheduleBtn: "Vaxtı Dəyiş",
+    cancelBtn: "Ləğv Et",
+    saveBtn: "Yadda Saxla",
+    closeBtn: "Bağla",
+    birthdayDiscountTitle: "Ad günü (-10%)",
+    confirmedState: "Təsdiqləndi",
+    pendingState: "Gözləyir",
+    studentCardFallback: "Tələbə kartı",
+    studentVerified: "Təsdiqləndi (-5%)",
+    studentRejected: "Rədd edildi",
+    studentPending: "Gözləyir",
+    rejectBtn: "Rədd Et",
+    chBrowser: "Brauzer",
+    chEmail: "E-poçt",
+    chWhatsapp: "WhatsApp",
+    chAll: "Hamısı",
+    testAlertTitle: "Test Xəbərdarlığı",
+    testAlertDetail: "Brauzer, E-poçt və WhatsApp kanalları yoxlandı.",
+    testSentPrefix: "Test göndərildi",
+    noUpcoming24h: "Yaxın 24 saatda aktiv rezervasiya yoxdur.",
+    reminderSentSummary: "Yaxın 24 saatdakı rezervasiyalara xatırlatma göndərilib:",
+    reminderPendingSummary: "Xatırlatma gözləyən rezervasiya sayı:",
+    footer: "© 2026 Rosēa Beauty & Wellness Atelier",
+  },
+  ru: {
+    nav: {
+      home: "Главная",
+      salons: "Салоны",
+      services: "Услуги",
+      specialists: "Специалисты",
+      cards: "VIP и Карты",
+      guide: "Гид",
+      contact: "Контакты",
+    },
+    account: "Кабинет",
+    menuLabel: "Меню",
+    pageTitle: "Центр Админа",
+    pageSub: "Бронирования, запросы, отзывы и оповещения",
+    activeBadge: "Активно",
+    lockBtn: "Закрыть",
+    lockTitle: "Вход Админа",
+    lockSub: "Личная панель только для владельца",
+    passPlaceholder: "Пароль администратора...",
+    wrongPass: "Неверный пароль.",
+    unlockBtn: "Открыть",
+    alertReady: "Каналы готовы: Браузер, Email и WhatsApp.",
+    checkChannels: "Проверить",
+    hours24: "24 Часа",
+    alertsBtn: "Оповещения",
+    hideBtn: "Скрыть",
+    statsUsers: "Клиенты",
+    statsBookings: "Брони",
+    statsPending: "Ожидают",
+    statsReviews: "Отзывы и Балл",
+    channelsTitle: "Каналы Оповещений",
+    autoWhatsapp: "Авто-открытие WhatsApp",
+    autoEmail: "Авто-открытие Email",
+    noAlerts: "Оповещений пока нет.",
+    emailBtn: "Email",
+    whatsappBtn: "WhatsApp",
+    copyBtn: "Копия",
+    copiedMsg: "Текст уведомления скопирован.",
+    copyErrMsg: "Не удалось скопировать текст.",
+    remindersTitle: "Напоминания за 24ч",
+    sentBadge: "Отправлено",
+    sendBtn: "Отправить",
+    sessionFallback: "Сеанс",
+    inquiriesTitle: "Запросы",
+    noInquiries: "Входящих запросов нет.",
+    answeredBadge: "Ответ дан",
+    pendingBadge: "Ожидает",
+    replyLabel: "Ответ",
+    replyPlaceholder: "Введите ответ...",
+    replyBtn: "Ответить",
+    reviewsTitle: "Отзывы",
+    noReviews: "Отзывов пока нет.",
+    readBtn: "Прочитано",
+    deleteBtn: "Удалить",
+    usersTitle: "Клиенты",
+    noUsers: "Зарегистрированных клиентов нет.",
+    birthdayTag: "День рожд.",
+    logsTitle: "Журнал Действий",
+    noLogs: "Действий пока нет.",
+    bookingsTitle: "Бронирования",
+    filterAll: "Все",
+    filterActive: "Активно",
+    filterConfirmed: "Подтверждено",
+    filterRescheduled: "Перенесено",
+    filterCancelled: "Отменено",
+    searchPlaceholder: "Поиск по филиалу, клиенту, услуге или дате...",
+    noBookings: "Подходящих броней не найдено.",
+    guestsSuffix: "гостей",
+    confirmBtn: "Подтвердить",
+    rescheduleBtn: "Перенести",
+    cancelBtn: "Отменить",
+    saveBtn: "Сохранить",
+    closeBtn: "Закрыть",
+    birthdayDiscountTitle: "День рожд. (-10%)",
+    confirmedState: "Подтверждено",
+    pendingState: "Ожидает",
+    studentCardFallback: "Студ. билет",
+    studentVerified: "Одобрено (-5%)",
+    studentRejected: "Отклонено",
+    studentPending: "Ожидает",
+    rejectBtn: "Отклонить",
+    chBrowser: "Браузер",
+    chEmail: "Email",
+    chWhatsapp: "WhatsApp",
+    chAll: "Все",
+    testAlertTitle: "Тест Уведомления",
+    testAlertDetail: "Проверены каналы Браузера, Email и WhatsApp.",
+    testSentPrefix: "Тест отправлен",
+    noUpcoming24h: "В ближайшие 24 часа активных броней нет.",
+    reminderSentSummary: "Напоминания за 24ч отправлены для броней:",
+    reminderPendingSummary: "Ожидают напоминания броней:",
+    footer: "© 2026 Rosēa Beauty & Wellness Atelier",
+  },
+  en: {
+    nav: {
+      home: "Home",
+      salons: "Salons",
+      services: "Services",
+      specialists: "Specialists",
+      cards: "VIP & Cards",
+      guide: "Guide",
+      contact: "Contact",
+    },
+    account: "Account",
+    menuLabel: "Menu",
+    pageTitle: "Admin Hub",
+    pageSub: "Bookings, inquiries, reviews, and alert controls",
+    activeBadge: "Active",
+    lockBtn: "Lock",
+    lockTitle: "Admin Access",
+    lockSub: "Private owner workspace only",
+    passPlaceholder: "Admin passcode...",
+    wrongPass: "Invalid passcode.",
+    unlockBtn: "Unlock",
+    alertReady: "Alert channels ready: Browser, Email, and WhatsApp.",
+    checkChannels: "Test Channels",
+    hours24: "24 Hours",
+    alertsBtn: "Alerts",
+    hideBtn: "Hide",
+    statsUsers: "Users",
+    statsBookings: "Bookings",
+    statsPending: "Pending",
+    statsReviews: "Reviews & Avg",
+    channelsTitle: "Alert Channels",
+    autoWhatsapp: "Auto-open WhatsApp",
+    autoEmail: "Auto-open Email",
+    noAlerts: "No alerts recorded yet.",
+    emailBtn: "Email",
+    whatsappBtn: "WhatsApp",
+    copyBtn: "Copy",
+    copiedMsg: "Alert text copied.",
+    copyErrMsg: "Could not copy text.",
+    remindersTitle: "24h Reminders",
+    sentBadge: "Sent",
+    sendBtn: "Send",
+    sessionFallback: "Session",
+    inquiriesTitle: "Inquiries",
+    noInquiries: "No inquiries yet.",
+    answeredBadge: "Answered",
+    pendingBadge: "Pending",
+    replyLabel: "Reply",
+    replyPlaceholder: "Write a reply...",
+    replyBtn: "Reply",
+    reviewsTitle: "Reviews",
+    noReviews: "No reviews yet.",
+    readBtn: "Mark Read",
+    deleteBtn: "Delete",
+    usersTitle: "Users",
+    noUsers: "No registered users yet.",
+    birthdayTag: "Birthday",
+    logsTitle: "Activity Log",
+    noLogs: "No activity yet.",
+    bookingsTitle: "Bookings",
+    filterAll: "All",
+    filterActive: "Aktiv",
+    filterConfirmed: "Təsdiqləndi",
+    filterRescheduled: "Vaxt Dəyişdirildi",
+    filterCancelled: "Ləğv Edildi",
+    searchPlaceholder: "Search branch, client, service, or date...",
+    noBookings: "No matching bookings found.",
+    guestsSuffix: "guests",
+    confirmBtn: "Confirm",
+    rescheduleBtn: "Reschedule",
+    cancelBtn: "Cancel",
+    saveBtn: "Save",
+    closeBtn: "Close",
+    birthdayDiscountTitle: "Birthday (-10%)",
+    confirmedState: "Confirmed",
+    pendingState: "Pending",
+    studentCardFallback: "Student ID",
+    studentVerified: "Verified (-5%)",
+    studentRejected: "Rejected",
+    studentPending: "Pending",
+    rejectBtn: "Reject",
+    chBrowser: "Browser",
+    chEmail: "Email",
+    chWhatsapp: "WhatsApp",
+    chAll: "All",
+    testAlertTitle: "Test Alert",
+    testAlertDetail: "Browser, Email, and WhatsApp channels verified.",
+    testSentPrefix: "Test sent",
+    noUpcoming24h: "No active bookings in the next 24 hours.",
+    reminderSentSummary: "24h reminders sent for bookings:",
+    reminderPendingSummary: "Bookings awaiting reminder:",
+    footer: "© 2026 Rosēa Beauty & Wellness Atelier",
+  },
+  tr: {
+    nav: {
+      home: "Ana Sayfa",
+      salons: "Salonlar",
+      services: "Hizmetler",
+      specialists: "Uzmanlar",
+      cards: "VIP & Kartlar",
+      guide: "Rehber",
+      contact: "İletişim",
+    },
+    account: "Hesabım",
+    menuLabel: "Menü",
+    pageTitle: "Admin Merkezi",
+    pageSub: "Rezervasyonlar, talepler, yorumlar ve bildirimler",
+    activeBadge: "Aktif",
+    lockBtn: "Kilitle",
+    lockTitle: "Admin Girişi",
+    lockSub: "Yalnızca site sahibi için özel panel",
+    passPlaceholder: "Yönetici şifresi...",
+    wrongPass: "Şifre hatalı.",
+    unlockBtn: "Paneli Aç",
+    alertReady: "Bildirim kanalları hazır: Tarayıcı, E-posta ve WhatsApp.",
+    checkChannels: "Kanalları Test Et",
+    hours24: "24 Saat",
+    alertsBtn: "Bildirimler",
+    hideBtn: "Gizle",
+    statsUsers: "Kullanıcılar",
+    statsBookings: "Rezervasyon",
+    statsPending: "Bekleyen",
+    statsReviews: "Yorum & Puan",
+    channelsTitle: "Bildirim Kanalları",
+    autoWhatsapp: "WhatsApp otomatik açılsın",
+    autoEmail: "E-posta otomatik açılsın",
+    noAlerts: "Bildirim kaydı yok.",
+    emailBtn: "E-posta",
+    whatsappBtn: "WhatsApp",
+    copyBtn: "Kopyala",
+    copiedMsg: "Bildirim metni kopyalandı.",
+    copyErrMsg: "Metin kopyalanamadı.",
+    remindersTitle: "24 Saatlik Hatırlatmalar",
+    sentBadge: "Gönderildi",
+    sendBtn: "Gönder",
+    sessionFallback: "Seans",
+    inquiriesTitle: "Talepler",
+    noInquiries: "Gelen talep yok.",
+    answeredBadge: "Yanıtlandı",
+    pendingBadge: "Bekliyor",
+    replyLabel: "Yanıt",
+    replyPlaceholder: "Yanıt yazın...",
+    replyBtn: "Yanıtla",
+    reviewsTitle: "Yorumlar",
+    noReviews: "Henüz yorum yok.",
+    readBtn: "Okundu",
+    deleteBtn: "Sil",
+    usersTitle: "Kullanıcılar",
+    noUsers: "Kayıtlı kullanıcı yok.",
+    birthdayTag: "Doğum günü",
+    logsTitle: "Son İşlemler",
+    noLogs: "İşlem kaydı yok.",
+    bookingsTitle: "Rezervasyonlar",
+    filterAll: "Tümü",
+    filterActive: "Aktiv",
+    filterConfirmed: "Təsdiqləndi",
+    filterRescheduled: "Vaxt Dəyişdirildi",
+    filterCancelled: "Ləğv Edildi",
+    searchPlaceholder: "Şube, müşteri, hizmet veya tarihe göre ara...",
+    noBookings: "Uygun rezervasyon bulunamadı.",
+    guestsSuffix: "kişi",
+    confirmBtn: "Onayla",
+    rescheduleBtn: "Saat Değiştir",
+    cancelBtn: "İptal Et",
+    saveBtn: "Kaydet",
+    closeBtn: "Kapat",
+    birthdayDiscountTitle: "Doğum günü (-10%)",
+    confirmedState: "Onaylandı",
+    pendingState: "Bekliyor",
+    studentCardFallback: "Öğrenci kartı",
+    studentVerified: "Onaylandı (-5%)",
+    studentRejected: "Reddedildi",
+    studentPending: "Bekliyor",
+    rejectBtn: "Reddet",
+    chBrowser: "Tarayıcı",
+    chEmail: "E-posta",
+    chWhatsapp: "WhatsApp",
+    chAll: "Tümü",
+    testAlertTitle: "Test Uyarısı",
+    testAlertDetail: "Tarayıcı, E-posta ve WhatsApp kanalları kontrol edildi.",
+    testSentPrefix: "Test gönderildi",
+    noUpcoming24h: "Önümüzdeki 24 saatte aktif rezervasyon yok.",
+    reminderSentSummary: "24 saatlik hatırlatma gönderilen rezervasyon:",
+    reminderPendingSummary: "Hatırlatma bekleyen rezervasyon:",
+    footer: "© 2026 Rosēa Beauty & Wellness Atelier",
+  },
+};
+
+function formatStatusLabel(status: BookingStatus, lang: Lang): string {
+  const dict = UI_TEXT[lang];
+  if (status === "Təsdiqləndi") return dict.confirmedState;
+  if (status === "Vaxt Dəyişdirildi") return dict.rescheduleBtn;
+  if (status === "Ləğv Edildi") return dict.studentRejected;
+  return dict.activeBadge;
+}
+
+function formatTimeNow(lang: Lang): string {
+  return new Date().toLocaleString(LOCALE_MAP[lang], {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+function safeFormatDate(dateStr: string | undefined, lang: Lang, fallback: string): string {
+  if (!dateStr) return fallback;
+  const parsed = new Date(dateStr);
+  return Number.isNaN(parsed.getTime())
+    ? dateStr
+    : parsed.toLocaleString(LOCALE_MAP[lang]);
 }
 
 function getAlertConfig(): AlertChannelConfig {
@@ -299,16 +790,18 @@ async function dispatchOwnerAlert(params: {
   eventType: AlertEventType;
   title: string;
   detail: string;
+  lang: Lang;
   openPopupsIfEnabled?: boolean;
 }): Promise<OwnerAlertDispatch> {
   const cfg = getAlertConfig();
-  const fullText = `Rosēa Admin Xəbərdarlığı\nHadisə: ${params.title}\nDetal: ${params.detail}\nVaxt: ${formatTimeNow()}`;
+  const stamp = formatTimeNow(params.lang);
+  const fullText = `Rosēa Admin Alert\n${params.title}\n${params.detail}\n${stamp}`;
 
   const whatsappUrl = `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(
     fullText
   )}`;
   const mailtoUrl = `mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(
-    `Rosēa Bildiriş: ${params.title}`
+    `Rosēa: ${params.title}`
   )}&body=${encodeURIComponent(fullText)}`;
 
   const browserStatus = await triggerBrowserNotification(
@@ -321,7 +814,7 @@ async function dispatchOwnerAlert(params: {
     eventType: params.eventType,
     title: params.title,
     message: params.detail,
-    createdAt: formatTimeNow(),
+    createdAt: stamp,
     channels: {
       browser: browserStatus,
       email: cfg.autoOpenMailto ? "sent" : "ready",
@@ -331,8 +824,7 @@ async function dispatchOwnerAlert(params: {
     mailtoUrl,
   };
 
-  const currentQueue = readAlertQueue();
-  writeAlertQueue([dispatchItem, ...currentQueue]);
+  writeAlertQueue([dispatchItem, ...readAlertQueue()]);
 
   if (params.openPopupsIfEnabled && typeof window !== "undefined") {
     if (cfg.autoOpenWhatsapp) {
@@ -348,6 +840,7 @@ async function dispatchOwnerAlert(params: {
 
 const roseaCloudBridge = {
   readReviews(): AdminReviewItem[] {
+    if (typeof window === "undefined") return [];
     try {
       const rawAdmin = localStorage.getItem(ADMIN_REVIEWS_KEY);
       const rawOwner = localStorage.getItem(OWNER_REVIEWS_KEY);
@@ -368,6 +861,7 @@ const roseaCloudBridge = {
     }
   },
   writeReviews(items: AdminReviewItem[]) {
+    if (typeof window === "undefined") return;
     try {
       localStorage.setItem(ADMIN_REVIEWS_KEY, JSON.stringify(items));
       localStorage.setItem(OWNER_REVIEWS_KEY, JSON.stringify(items));
@@ -378,18 +872,37 @@ const roseaCloudBridge = {
   },
 };
 
-const BG_FOUR_POINT_STARS: BgStarItem[] = [
-  { id: "s1", top: "7%", left: "3%", size: 42, variant: "gold", delay: "0s", duration: "2.7s", rotate: 0 },
-  { id: "s2", top: "22%", left: "11%", size: 28, variant: "emerald", delay: "0.4s", duration: "3.2s", rotate: 18 },
-  { id: "s3", top: "42%", left: "4%", size: 34, variant: "champagne", delay: "0.9s", duration: "2.9s", rotate: -14 },
-  { id: "s4", top: "64%", left: "6%", size: 44, variant: "emerald", delay: "0.3s", duration: "3.6s", rotate: 12 },
-  { id: "s5", top: "84%", left: "3%", size: 30, variant: "gold", delay: "1.2s", duration: "3.0s", rotate: 24 },
-  { id: "s6", top: "10%", left: "86%", size: 40, variant: "emerald", delay: "0.5s", duration: "3.1s", rotate: 15 },
-  { id: "s7", top: "28%", left: "93%", size: 46, variant: "gold", delay: "0.8s", duration: "3.5s", rotate: -18 },
-  { id: "s8", top: "50%", left: "89%", size: 30, variant: "champagne", delay: "0.6s", duration: "2.8s", rotate: 22 },
-  { id: "s9", top: "72%", left: "94%", size: 42, variant: "gold", delay: "1.1s", duration: "3.7s", rotate: -10 },
-  { id: "s10", top: "88%", left: "87%", size: 34, variant: "emerald", delay: "0.2s", duration: "3.2s", rotate: 16 },
-];
+function removeStudentDiscountPrice(booking: SavedBooking): {
+  nextPrice: number;
+  nextDiscounts: string[];
+  removed: boolean;
+} {
+  const nextDiscounts = [...(booking.discountsApplied || [])];
+  const studentDiscIdx = nextDiscounts.findIndex((d) =>
+    d.toLowerCase().includes("tələbə")
+  );
+  if (studentDiscIdx === -1) {
+    return { nextPrice: booking.finalPrice, nextDiscounts, removed: false };
+  }
+  nextDiscounts.splice(studentDiscIdx, 1);
+
+  const subtotal = (booking.guestsDetails || []).reduce(
+    (sum, g) => sum + (Number(g.price) || 0),
+    0
+  );
+  const hasBirthday = nextDiscounts.some(
+    (d) =>
+      d.toLowerCase().includes("ad günü") ||
+      d.toLowerCase().includes("doğum") ||
+      d.toLowerCase().includes("birthday")
+  );
+  const recalculated =
+    subtotal > 0
+      ? Number((subtotal * (hasBirthday ? 0.9 : 1)).toFixed(2))
+      : Number((booking.finalPrice / 0.95).toFixed(2));
+
+  return { nextPrice: recalculated, nextDiscounts, removed: true };
+}
 
 const LANG_OPTIONS: { code: Lang; label: string }[] = [
   { code: "az", label: "AZ" },
@@ -398,97 +911,10 @@ const LANG_OPTIONS: { code: Lang; label: string }[] = [
   { code: "tr", label: "TR" },
 ];
 
-const UI_TEXT: Record<
-  Lang,
-  {
-    nav: {
-      home: string;
-      salons: string;
-      services: string;
-      specialists: string;
-      cards: string;
-      guide: string;
-      contact: string;
-    };
-    account: string;
-    pageTitle: string;
-    pageSub: string;
-    footer: string;
-  }
-> = {
-  az: {
-    nav: {
-      home: "Ana Səhifə",
-      salons: "Salonlar",
-      services: "Xidmətlər",
-      specialists: "Mütəxəssislər",
-      cards: "VIP & Hədiyyə Kartı",
-      guide: "Bələdçi",
-      contact: "Əlaqələr",
-    },
-    account: "Hesabım",
-    pageTitle: "Rosēa Şəxsi Admin Mərkəzi",
-    pageSub:
-      "Sorğular, rəylər/xallar, qeydiyyatlar, tələbə kartı şəkilləri, ad günü endirimləri, 24 saatlıq xatırlatmalar və Brauzer + E-poçt + WhatsApp bildiriş mərkəzi",
-    footer: "© 2026 Rosēa Beauty & Wellness Atelier · Şəxsi İdarəetmə Mərkəzi",
-  },
-  ru: {
-    nav: {
-      home: "Главная",
-      salons: "Салоны",
-      services: "Услуги",
-      specialists: "Специалисты",
-      cards: "VIP и Подарочные карты",
-      guide: "Гид",
-      contact: "Контакты",
-    },
-    account: "Кабинет",
-    pageTitle: "Личный Центр Администратора",
-    pageSub:
-      "Запросы, отзывы и оценки, регистрации, студенческие билеты, день рождения, напоминания за 24 часа и уведомления в Браузер, Email и WhatsApp",
-    footer: "© 2026 Rosēa Beauty & Wellness Atelier · Личный центр управления",
-  },
-  en: {
-    nav: {
-      home: "Home",
-      salons: "Salons",
-      services: "Services",
-      specialists: "Specialists",
-      cards: "VIP & Gift Cards",
-      guide: "Guide",
-      contact: "Contact",
-    },
-    account: "Account",
-    pageTitle: "Rosēa Private Admin Hub",
-    pageSub:
-      "Inquiries, reviews & ratings, registrations, student IDs, birthdays, 24-hour reminders, and Browser + Email + WhatsApp alerts",
-    footer: "© 2026 Rosēa Beauty & Wellness Atelier · Private Admin Hub",
-  },
-  tr: {
-    nav: {
-      home: "Ana Sayfa",
-      salons: "Salonlar",
-      services: "Hizmetler",
-      specialists: "Uzmanlar",
-      cards: "VIP & Hediye Kartı",
-      guide: "Rehber",
-      contact: "İletişim",
-    },
-    account: "Hesabım",
-    pageTitle: "Rosēa Özel Admin Merkezi",
-    pageSub:
-      "Talepler, yorum/puanlar, kayıtlar, öğrenci kartı fotoğrafları, doğum günü indirimleri, 24 saatlik hatırlatmalar ve Tarayıcı + E-posta + WhatsApp bildirimleri",
-    footer: "© 2026 Rosēa Beauty & Wellness Atelier · Özel Yönetim Merkezi",
-  },
-};
-
 function isLikelyStudentCard(
   docName?: string,
   imageDataUrl?: string
-): {
-  valid: boolean;
-  reason: string;
-} {
+): { valid: boolean; reason: string } {
   const cleanName = (docName || "").trim().toLowerCase();
   const forbiddenNames = [
     "selfie",
@@ -505,85 +931,40 @@ function isLikelyStudentCard(
     "screenshot",
   ];
   if (forbiddenNames.some((w) => cleanName.includes(w))) {
-    return {
-      valid: false,
-      reason: "Adi/təsadüfi foto aşkarlandı — tələbə kartı sayılmır",
-    };
+    return { valid: false, reason: "Invalid photo" };
   }
-
   const isImageData =
     typeof imageDataUrl === "string" &&
     (imageDataUrl.startsWith("data:image/jpeg") ||
       imageDataUrl.startsWith("data:image/jpg") ||
       imageDataUrl.startsWith("data:image/png") ||
       imageDataUrl.startsWith("data:image/webp"));
-
   if (!isImageData && !cleanName) {
-    return {
-      valid: false,
-      reason: "Tələbə kartı şəkli seçilməyib",
-    };
+    return { valid: false, reason: "Missing ID" };
   }
-
-  return {
-    valid: true,
-    reason: "Tələbə kartı şəkli hazırdır, admin təsdiqi/rəddi gözləyir",
-  };
+  return { valid: true, reason: "Pending" };
 }
 
-function FourPointSparkleStar({
-  size,
-  variant,
-}: {
-  size: number;
-  variant: "gold" | "emerald" | "champagne";
-}) {
-  const fillColor =
-    variant === "emerald"
-      ? "#183a32"
-      : variant === "champagne"
-      ? "#f8eed6"
-      : "#d4a853";
-  const accentColor = variant === "emerald" ? "#c6a467" : "#183a32";
-
-  return (
-    <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
-      <path
-        d="M18 1C20.2 11.4 24.6 15.8 35 18C24.6 20.2 20.2 24.6 18 35C15.8 24.6 11.4 20.2 1 18C11.4 15.8 15.8 11.4 18 1Z"
-        fill={fillColor}
-      />
-      <circle cx="18" cy="18" r="2.2" fill={accentColor} />
-    </svg>
-  );
+function formatChannelLabel(ch: ReminderChannel | undefined, lang: Lang): string {
+  const dict = UI_TEXT[lang];
+  if (ch === "email") return dict.chEmail;
+  if (ch === "sms_whatsapp") return dict.chWhatsapp;
+  if (ch === "all") return dict.chAll;
+  return dict.chBrowser;
 }
 
-function formatChannelLabel(ch?: ReminderChannel): string {
-  if (ch === "email") return "E-poçt";
-  if (ch === "sms_whatsapp") return "SMS / WhatsApp";
-  if (ch === "all") return "Hamısı (Brauzer + E-poçt + WhatsApp)";
-  return "Brauzer Bildirişi";
-}
-
-function formatStudentStatusBadge(status?: StudentCardReviewStatus): {
-  label: string;
-  className: string;
-} {
+function formatStudentStatusBadge(
+  status: StudentCardReviewStatus | undefined,
+  lang: Lang
+): { label: string; className: string } {
+  const dict = UI_TEXT[lang];
   if (status === "verified") {
-    return {
-      label: "Tələbə Kartı Təsdiqləndi (-5%)",
-      className: "badge-confirm",
-    };
+    return { label: dict.studentVerified, className: "badge-confirm" };
   }
   if (status === "rejected") {
-    return {
-      label: "Tələbə Kartı Rədd Edildi",
-      className: "badge-cancel",
-    };
+    return { label: dict.studentRejected, className: "badge-cancel" };
   }
-  return {
-    label: "Tələbə Kartı Admin Təsdiqi Gözləyir",
-    className: "badge-reminder",
-  };
+  return { label: dict.studentPending, className: "badge-reminder" };
 }
 
 function isBirthdayMonthDay(birthDateStr?: string): boolean {
@@ -612,10 +993,7 @@ function parseBookingDateTime(dateStr?: string, timeStr?: string): Date | null {
   }
 
   const candidate = new Date(`${isoDate}T${hh}:${mm}:00`);
-  if (!Number.isNaN(candidate.getTime())) {
-    return candidate;
-  }
-  return null;
+  return Number.isNaN(candidate.getTime()) ? null : candidate;
 }
 
 export function AdminPage() {
@@ -627,27 +1005,24 @@ export function AdminPage() {
   const [passInput, setPassInput] = useState("");
   const [lockError, setLockError] = useState("");
 
+  const [bursts, setBursts] = useState<ClickBurst[]>([]);
+
   const [alertBanner, setAlertBanner] = useState<string>(
-    "✦ Bildiriş mərkəzi hazırdır: Brauzer, E-poçt və WhatsApp xəbərdarlıqları aktivdir."
+    UI_TEXT.az.alertReady
   );
 
   const [alertConfig, setAlertConfig] = useState<AlertChannelConfig>(
     DEFAULT_ALERT_CONFIG
   );
   const [alertQueue, setAlertQueue] = useState<OwnerAlertDispatch[]>([]);
+  const [showAlerts, setShowAlerts] = useState(false);
+
   const [users, setUsers] = useState<RoseaUser[]>([]);
   const [bookings, setBookings] = useState<SavedBooking[]>([]);
   const [inquiries, setInquiries] = useState<OwnerInquiry[]>([]);
   const [reviews, setReviews] = useState<AdminReviewItem[]>([]);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [logs, setLogs] = useState<ActivityLogItem[]>([]);
-  const [bursts, setBursts] = useState<BurstEffect[]>([]);
-  const [cardTilt, setCardTilt] = useState<
-    Record<
-      string,
-      { rx: number; ry: number; gx: number; gy: number; active: boolean }
-    >
-  >({});
 
   const [filterTab, setFilterTab] = useState<"ALL" | BookingStatus>("ALL");
   const [searchText, setSearchText] = useState("");
@@ -658,6 +1033,9 @@ export function AdminPage() {
 
   const langBoxRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<BroadcastChannel | null>(null);
+  const logsRef = useRef<ActivityLogItem[]>([]);
+  const syncInFlightRef = useRef(false);
+  const burstTimersRef = useRef<Set<number>>(new Set());
   const seenIdsRef = useRef<{
     users: Set<string>;
     bookings: Set<string>;
@@ -672,7 +1050,31 @@ export function AdminPage() {
     initialized: false,
   });
 
+  useEffect(() => {
+    logsRef.current = logs;
+  }, [logs]);
+
+  useEffect(() => {
+    return () => {
+      burstTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+      burstTimersRef.current.clear();
+    };
+  }, []);
+
+  const spawnBurst = (e: React.MouseEvent) => {
+    const id = Date.now() + Math.random();
+    const x = e.clientX;
+    const y = e.clientY;
+    setBursts((prev) => [...prev.slice(-10), { id, x, y }]);
+    const timer = window.setTimeout(() => {
+      setBursts((prev) => prev.filter((item) => item.id !== id));
+      burstTimersRef.current.delete(timer);
+    }, 760);
+    burstTimersRef.current.add(timer);
+  };
+
   const readInquiriesFromStorage = (): OwnerInquiry[] => {
+    if (typeof window === "undefined") return [];
     try {
       const rawAdmin = localStorage.getItem(STORAGE_ADMIN_INBOX_KEY);
       const rawHist = localStorage.getItem(STORAGE_INQUIRIES_KEY);
@@ -690,14 +1092,8 @@ export function AdminPage() {
   const persistInquiriesList = (nextInquiries: OwnerInquiry[]) => {
     setInquiries(nextInquiries);
     try {
-      localStorage.setItem(
-        STORAGE_ADMIN_INBOX_KEY,
-        JSON.stringify(nextInquiries)
-      );
-      localStorage.setItem(
-        STORAGE_INQUIRIES_KEY,
-        JSON.stringify(nextInquiries)
-      );
+      localStorage.setItem(STORAGE_ADMIN_INBOX_KEY, JSON.stringify(nextInquiries));
+      localStorage.setItem(STORAGE_INQUIRIES_KEY, JSON.stringify(nextInquiries));
       window.dispatchEvent(new Event("rosea-inquiries-updated"));
       channelRef.current?.postMessage({
         type: "SYNC_INQUIRIES",
@@ -720,7 +1116,7 @@ export function AdminPage() {
         b.studentCardStatus || (hasCard ? "pending_admin" : "none");
       let nextNote = b.studentCardNote || "";
       let nextPrice = b.finalPrice;
-      const nextDiscounts = [...(b.discountsApplied || [])];
+      let nextDiscounts = [...(b.discountsApplied || [])];
 
       if (hasCard && nextStatus === "pending_admin") {
         const check = isLikelyStudentCard(b.studentDocName, b.studentCardImage);
@@ -729,12 +1125,13 @@ export function AdminPage() {
           nextNote = check.reason;
           autoRejectedCount += 1;
 
-          const discIdx = nextDiscounts.findIndex((d) =>
-            d.toLowerCase().includes("tələbə")
-          );
-          if (discIdx !== -1) {
-            nextDiscounts.splice(discIdx, 1);
-            nextPrice = Number((b.finalPrice / 0.95).toFixed(2));
+          const removed = removeStudentDiscountPrice({
+            ...b,
+            discountsApplied: nextDiscounts,
+          });
+          if (removed.removed) {
+            nextDiscounts = removed.nextDiscounts;
+            nextPrice = removed.nextPrice;
           }
         }
       }
@@ -760,6 +1157,7 @@ export function AdminPage() {
 
       return {
         ...b,
+        guestsDetails: Array.isArray(b.guestsDetails) ? b.guestsDetails : [],
         finalPrice: nextPrice,
         discountsApplied: nextDiscounts,
         studentCardStatus: nextStatus,
@@ -774,14 +1172,74 @@ export function AdminPage() {
     return { normalized, autoRejectedCount };
   };
 
+  const appendLogAndAlert = useCallback(
+    async (
+      newLog: ActivityLogItem,
+      alertText?: string,
+      openPopups = false
+    ) => {
+      const nextLogs = [newLog, ...logsRef.current];
+      logsRef.current = nextLogs;
+      setLogs(nextLogs);
+      try {
+        localStorage.setItem(STORAGE_LOGS_KEY, JSON.stringify(nextLogs));
+      } catch {
+        // ignore
+      }
+
+      if (alertText) {
+        setAlertBanner(alertText);
+        await dispatchOwnerAlert({
+          eventType: newLog.type,
+          title: newLog.title,
+          detail: newLog.detail,
+          lang,
+          openPopupsIfEnabled: openPopups,
+        });
+        setAlertQueue(readAlertQueue());
+      }
+    },
+    [lang]
+  );
+
+  const persistBookingsAndLog = useCallback(
+    async (
+      nextBookings: SavedBooking[],
+      newLog?: ActivityLogItem,
+      alertText?: string,
+      openPopups = false
+    ) => {
+      setBookings(nextBookings);
+      try {
+        localStorage.setItem(STORAGE_BOOKINGS_KEY, JSON.stringify(nextBookings));
+      } catch {
+        // ignore
+      }
+
+      if (newLog) {
+        await appendLogAndAlert(newLog, alertText, openPopups);
+      } else if (alertText) {
+        setAlertBanner(alertText);
+        await dispatchOwnerAlert({
+          eventType: "booking",
+          title: UI_TEXT[lang].bookingsTitle,
+          detail: alertText,
+          lang,
+          openPopupsIfEnabled: openPopups,
+        });
+        setAlertQueue(readAlertQueue());
+      }
+    },
+    [appendLogAndAlert, lang]
+  );
+
   useEffect(() => {
     const savedLang = localStorage.getItem("rosea_lang") as Lang | null;
-    if (savedLang && UI_TEXT[savedLang]) {
-      setLang(savedLang);
-    }
+    const activeLang: Lang = savedLang && UI_TEXT[savedLang] ? savedLang : "az";
+    setLang(activeLang);
+    setAlertBanner(UI_TEXT[activeLang].alertReady);
 
-    const sessionAuth = sessionStorage.getItem("rosea_admin_unlocked");
-    if (sessionAuth === "true") {
+    if (sessionStorage.getItem("rosea_admin_unlocked") === "true") {
       setIsUnlocked(true);
     }
 
@@ -808,10 +1266,7 @@ export function AdminPage() {
         loadedBookings = res.normalized;
         setBookings(loadedBookings);
         if (res.autoRejectedCount > 0) {
-          localStorage.setItem(
-            STORAGE_BOOKINGS_KEY,
-            JSON.stringify(loadedBookings)
-          );
+          localStorage.setItem(STORAGE_BOOKINGS_KEY, JSON.stringify(loadedBookings));
         }
       } catch {
         // ignore
@@ -824,9 +1279,7 @@ export function AdminPage() {
     const loadedReviews = roseaCloudBridge.readReviews();
     setReviews(loadedReviews);
 
-    seenIdsRef.current.users = new Set(
-      loadedUsers.map((u) => u.id || u.email)
-    );
+    seenIdsRef.current.users = new Set(loadedUsers.map((u) => u.id || u.email));
     seenIdsRef.current.bookings = new Set(loadedBookings.map((b) => b.id));
     seenIdsRef.current.inquiries = new Set(loadedInquiries.map((i) => i.id));
     seenIdsRef.current.reviews = new Set(loadedReviews.map((r) => r.id));
@@ -835,7 +1288,9 @@ export function AdminPage() {
     const rawLogs = localStorage.getItem(STORAGE_LOGS_KEY);
     if (rawLogs) {
       try {
-        setLogs(JSON.parse(rawLogs) as ActivityLogItem[]);
+        const parsedLogs = JSON.parse(rawLogs) as ActivityLogItem[];
+        logsRef.current = parsedLogs;
+        setLogs(parsedLogs);
       } catch {
         // ignore
       }
@@ -845,36 +1300,18 @@ export function AdminPage() {
         initialLogs.push({
           id: `rev-${rev.id}`,
           type: "review",
-          title: `Yeni rəy və xal (${rev.rating}★): ${rev.clientName}`,
+          title: `${rev.rating}★ · ${rev.clientName}`,
           detail: `${rev.branchName} · ${rev.message}`,
-          timestamp: rev.createdAt
-            ? new Date(rev.createdAt).toLocaleString("az-AZ")
-            : formatTimeNow(),
+          timestamp: safeFormatDate(rev.createdAt, activeLang, formatTimeNow(activeLang)),
         });
       });
       loadedInquiries.forEach((inq) => {
         initialLogs.push({
           id: `inq-${inq.id}`,
           type: inq.status === "answered" ? "reply" : "inquiry",
-          title:
-            inq.status === "answered"
-              ? `${inq.name} sorğusu cavablandırıldı`
-              : `Yeni sorğu gəldi: ${inq.name} (${inq.branch})`,
-          detail: `${inq.channel} · ${inq.note}`,
-          timestamp: inq.time || formatTimeNow(),
-        });
-      });
-      loadedUsers.forEach((u) => {
-        initialLogs.push({
-          id: `reg-${u.id || u.email}`,
-          type: "register",
-          title: `${u.firstName} ${u.lastName} qeydiyyatdan keçdi`,
-          detail: `${u.email} · ${u.phone || "Telefon qeyd edilməyib"}${
-            u.birthDate ? ` · Doğum: ${u.birthDate}` : ""
-          }`,
-          timestamp: u.createdAt
-            ? new Date(u.createdAt).toLocaleString("az-AZ")
-            : "Qeyd olunub",
+          title: `${inq.name} (${inq.branch})`,
+          detail: inq.note,
+          timestamp: inq.time || formatTimeNow(activeLang),
         });
       });
       loadedBookings.forEach((bk) => {
@@ -889,28 +1326,14 @@ export function AdminPage() {
               : bk.status === "Təsdiqləndi"
               ? "confirm"
               : "booking",
-          title:
-            bk.status === "Ləğv Edildi"
-              ? `Rezervasiya ləğv edildi (${bk.branch})`
-              : bk.status === "Vaxt Dəyişdirildi"
-              ? `Rezervasiya vaxtı dəyişdirildi (${bk.branch})`
-              : bk.status === "Təsdiqləndi"
-              ? `Rezervasiya təsdiqləndi (${bk.branch})`
-              : `Yeni rezervasiya edildi (${bk.branch})`,
+          title: `${bk.branch}`,
           detail: firstG
-            ? `${firstG.serviceName} · Tarix: ${firstG.date} · Saat: ${
-                firstG.timeSlot
-              } · Bildiriş: ${formatChannelLabel(bk.reminderChannel)} · ${
-                bk.finalPrice
-              } AZN`
-            : `${bk.branch} · Bildiriş: ${formatChannelLabel(
-                bk.reminderChannel
-              )} · ${bk.finalPrice} AZN`,
-          timestamp: bk.createdAt
-            ? new Date(bk.createdAt).toLocaleString("az-AZ")
-            : "Bu gün",
+            ? `${firstG.serviceName} · ${firstG.date} ${firstG.timeSlot} · ${bk.finalPrice} AZN`
+            : `${bk.finalPrice} AZN`,
+          timestamp: safeFormatDate(bk.createdAt, activeLang, formatTimeNow(activeLang)),
         });
       });
+      logsRef.current = initialLogs;
       setLogs(initialLogs);
       if (initialLogs.length > 0) {
         localStorage.setItem(STORAGE_LOGS_KEY, JSON.stringify(initialLogs));
@@ -918,161 +1341,98 @@ export function AdminPage() {
     }
 
     const syncFromStorage = async (ev?: Event) => {
-      setAlertQueue(readAlertQueue());
+      if (syncInFlightRef.current) return;
+      syncInFlightRef.current = true;
+      try {
+        setAlertQueue(readAlertQueue());
 
-      let currentUsers: RoseaUser[] = [];
-      const uRaw = localStorage.getItem(STORAGE_USERS_KEY);
-      if (uRaw) {
-        try {
-          currentUsers = JSON.parse(uRaw) as RoseaUser[];
-          setUsers(currentUsers);
-          if (seenIdsRef.current.initialized) {
-            for (const u of currentUsers) {
-              const uid = u.id || u.email;
-              if (uid && !seenIdsRef.current.users.has(uid)) {
-                seenIdsRef.current.users.add(uid);
-                const detail = `${u.firstName} ${u.lastName} · ${u.email} · ${
-                  u.phone || ""
-                }`;
-                setAlertBanner(`✦ Yeni Qeydiyyat: ${detail}`);
-                await dispatchOwnerAlert({
-                  eventType: "register",
-                  title: "Yeni İstifadəçi Qeydiyyatı",
-                  detail,
-                  openPopupsIfEnabled: true,
-                });
+        let currentUsers: RoseaUser[] = [];
+        const uRaw = localStorage.getItem(STORAGE_USERS_KEY);
+        if (uRaw) {
+          try {
+            currentUsers = JSON.parse(uRaw) as RoseaUser[];
+            setUsers(currentUsers);
+            if (seenIdsRef.current.initialized) {
+              for (const u of currentUsers) {
+                const uid = u.id || u.email;
+                if (uid && !seenIdsRef.current.users.has(uid)) {
+                  seenIdsRef.current.users.add(uid);
+                  const detail = `${u.firstName} ${u.lastName} · ${u.email}`;
+                  await dispatchOwnerAlert({
+                    eventType: "register",
+                    title: UI_TEXT[activeLang].statsUsers,
+                    detail,
+                    lang: activeLang,
+                    openPopupsIfEnabled: true,
+                  });
+                }
               }
             }
+          } catch {
+            // ignore
           }
-        } catch {
-          // ignore
         }
-      }
 
-      const bRaw = localStorage.getItem(STORAGE_BOOKINGS_KEY);
-      if (bRaw) {
-        try {
-          const parsed = JSON.parse(bRaw) as SavedBooking[];
-          const res = normalizeBookingsWithValidation(parsed, currentUsers);
-          setBookings(res.normalized);
-          if (res.autoRejectedCount > 0) {
-            localStorage.setItem(
-              STORAGE_BOOKINGS_KEY,
-              JSON.stringify(res.normalized)
-            );
-          }
-
-          if (seenIdsRef.current.initialized) {
-            for (const bk of res.normalized) {
-              if (!seenIdsRef.current.bookings.has(bk.id)) {
-                seenIdsRef.current.bookings.add(bk.id);
-                const g0 = bk.guestsDetails?.[0];
-                const hasStudent = Boolean(
-                  bk.studentCardImage || bk.studentDocName
-                );
-                const detail = `${bk.branch} · ${
-                  g0?.serviceName || "Seans"
-                } (${g0?.date || ""} ${g0?.timeSlot || ""}) · ${
-                  bk.finalPrice
-                } AZN${hasStudent ? " · Tələbə kartı yoxlama gözləyir" : ""}`;
-                setAlertBanner(`✦ Yeni Rezervasiya: ${detail}`);
-                await dispatchOwnerAlert({
-                  eventType: hasStudent ? "student_card" : "booking",
-                  title: hasStudent
-                    ? "Yeni Rezervasiya + Tələbə Kartı Şəkli"
-                    : "Yeni Rezervasiya Düşdü",
-                  detail,
-                  openPopupsIfEnabled: true,
-                });
-              }
+        const bRaw = localStorage.getItem(STORAGE_BOOKINGS_KEY);
+        if (bRaw) {
+          try {
+            const parsed = JSON.parse(bRaw) as SavedBooking[];
+            const res = normalizeBookingsWithValidation(parsed, currentUsers);
+            setBookings(res.normalized);
+            if (res.autoRejectedCount > 0) {
+              localStorage.setItem(STORAGE_BOOKINGS_KEY, JSON.stringify(res.normalized));
             }
-          }
-        } catch {
-          // ignore
-        }
-      }
-
-      const nextInq = readInquiriesFromStorage();
-      setInquiries(nextInq);
-      if (seenIdsRef.current.initialized) {
-        for (const inq of nextInq) {
-          if (!seenIdsRef.current.inquiries.has(inq.id)) {
-            seenIdsRef.current.inquiries.add(inq.id);
-            const detail = `${inq.name} (${inq.branch}) · ${inq.phone} — "${inq.note}"`;
-            setAlertBanner(`✦ Yeni Sorğu: ${detail}`);
-            await dispatchOwnerAlert({
-              eventType: "inquiry",
-              title: "Yeni Müştəri Sorğusu",
-              detail,
-              openPopupsIfEnabled: true,
-            });
+          } catch {
+            // ignore
           }
         }
-      }
 
-      const nextReviews = roseaCloudBridge.readReviews();
-      setReviews(nextReviews);
-      if (seenIdsRef.current.initialized) {
-        for (const rev of nextReviews) {
-          if (!seenIdsRef.current.reviews.has(rev.id)) {
-            seenIdsRef.current.reviews.add(rev.id);
-            const detail = `${rev.clientName} (${rev.branchName}) · ${rev.rating}★ — "${rev.message}"`;
-            setAlertBanner(`★ Yeni Rəy və Xal: ${detail}`);
+        const nextInq = readInquiriesFromStorage();
+        setInquiries(nextInq);
+
+        const nextReviews = roseaCloudBridge.readReviews();
+        setReviews(nextReviews);
+        if (
+          ev instanceof CustomEvent &&
+          ev.type === "rosea:new-review" &&
+          ev.detail
+        ) {
+          const detailRev = ev.detail as AdminReviewItem;
+          if (!seenIdsRef.current.reviews.has(detailRev.id)) {
+            seenIdsRef.current.reviews.add(detailRev.id);
             await dispatchOwnerAlert({
               eventType: "review",
-              title: `Yeni Rəy və Xal (${rev.rating}★)`,
-              detail,
+              title: `${detailRev.rating}★ · ${detailRev.clientName}`,
+              detail: `${detailRev.branchName} · ${detailRev.message}`,
+              lang: activeLang,
               openPopupsIfEnabled: true,
             });
           }
         }
-      }
 
-      if (
-        ev instanceof CustomEvent &&
-        ev.type === "rosea:new-review" &&
-        ev.detail
-      ) {
-        const detailRev = ev.detail as AdminReviewItem;
-        if (!seenIdsRef.current.reviews.has(detailRev.id)) {
-          seenIdsRef.current.reviews.add(detailRev.id);
-          const detail = `${detailRev.clientName} (${detailRev.branchName}) · ${detailRev.rating}★ — "${detailRev.message}"`;
-          setAlertBanner(`★ Yeni Rəy: ${detail}`);
-          await dispatchOwnerAlert({
-            eventType: "review",
-            title: `Yeni Rəy (${detailRev.rating}★)`,
-            detail,
-            openPopupsIfEnabled: true,
-          });
+        const lRaw = localStorage.getItem(STORAGE_LOGS_KEY);
+        if (lRaw) {
+          try {
+            const parsedLogs = JSON.parse(lRaw) as ActivityLogItem[];
+            logsRef.current = parsedLogs;
+            setLogs(parsedLogs);
+          } catch {
+            // ignore
+          }
         }
-      }
 
-      const lRaw = localStorage.getItem(STORAGE_LOGS_KEY);
-      if (lRaw) {
-        try {
-          setLogs(JSON.parse(lRaw) as ActivityLogItem[]);
-        } catch {
-          // ignore
-        }
+        setAlertQueue(readAlertQueue());
+      } finally {
+        syncInFlightRef.current = false;
       }
-
-      setAlertQueue(readAlertQueue());
     };
 
     if (typeof BroadcastChannel !== "undefined") {
       const bc = new BroadcastChannel("rosea_owner_bridge");
       channelRef.current = bc;
       bc.onmessage = (ev) => {
-        if (
-          ev.data?.type === "SYNC_INQUIRIES" &&
-          Array.isArray(ev.data.items)
-        ) {
+        if (ev.data?.type === "SYNC_INQUIRIES" && Array.isArray(ev.data.items)) {
           setInquiries(ev.data.items);
-          if (ev.data.items[0]) {
-            setAlertBanner(
-              `✦ Canlı Sorğu Yeniləndi: ${ev.data.items[0].name} (${ev.data.items[0].branch})`
-            );
-          }
         }
       };
     }
@@ -1105,6 +1465,8 @@ export function AdminPage() {
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
+  const t = UI_TEXT[lang];
+
   const updateAlertConfigField = <K extends keyof AlertChannelConfig>(
     key: K,
     value: AlertChannelConfig[K]
@@ -1117,80 +1479,22 @@ export function AdminPage() {
   const handleTestAllChannels = async () => {
     const item = await dispatchOwnerAlert({
       eventType: "inquiry",
-      title: "Test Xəbərdarlığı (Brauzer + E-poçt + WhatsApp)",
-      detail:
-        "Bildiriş kanalları yoxlanılır: E-poçt və WhatsApp mesaj şablonları hazırlandı.",
+      title: t.testAlertTitle,
+      detail: t.testAlertDetail,
+      lang,
       openPopupsIfEnabled: false,
     });
     setAlertQueue(readAlertQueue());
-    setAlertBanner(
-      `✦ Test Xəbərdarlığı Göndərildi (${item.createdAt}): Brauzer (${item.channels.browser}), WhatsApp & E-poçt hazır.`
-    );
+    setAlertBanner(`${t.testSentPrefix} (${item.createdAt}) · ${item.channels.browser}`);
   };
 
   const handleCopyAlertText = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setAlertBanner("✦ Bildiriş mətni mübadilə buferinə kopyalandı.");
+      setAlertBanner(t.copiedMsg);
     } catch {
-      setAlertBanner("✦ Mətni kopyalamaq mümkün olmadı.");
+      setAlertBanner(t.copyErrMsg);
     }
-  };
-
-  const spawnBurst = (e: React.MouseEvent) => {
-    const id = Date.now() + Math.random();
-    const x = e.clientX;
-    const y = e.clientY;
-    setBursts((prev) => [...prev.slice(-16), { id, x, y }]);
-    setTimeout(() => {
-      setBursts((prev) => prev.filter((item) => item.id !== id));
-    }, 900);
-  };
-
-  const handleCardMove = (key: string, e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-    setCardTilt((prev) => ({
-      ...prev,
-      [key]: {
-        rx: (0.5 - py) * 9,
-        ry: (px - 0.5) * 11,
-        gx: Math.round(px * 100),
-        gy: Math.round(py * 100),
-        active: true,
-      },
-    }));
-  };
-
-  const handleCardLeave = (key: string) => {
-    setCardTilt((prev) => ({
-      ...prev,
-      [key]: { rx: 0, ry: 0, gx: 50, gy: 50, active: false },
-    }));
-  };
-
-  const getCardTiltStyle = (key: string): React.CSSProperties => {
-    const st = cardTilt[key] || {
-      rx: 0,
-      ry: 0,
-      gx: 50,
-      gy: 50,
-      active: false,
-    };
-    return {
-      transform: st.active
-        ? `perspective(1100px) translateY(-4px) scale(1.012) rotateX(${st.rx.toFixed(
-            2
-          )}deg) rotateY(${st.ry.toFixed(2)}deg)`
-        : "perspective(1100px) translateY(0px) scale(1) rotateX(0deg) rotateY(0deg)",
-      transition: st.active
-        ? "transform 0.08s linear"
-        : "transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)",
-      "--gx": `${st.gx}%`,
-      "--gy": `${st.gy}%`,
-    } as React.CSSProperties;
   };
 
   const handleUnlockSubmit = (e: React.FormEvent) => {
@@ -1201,59 +1505,13 @@ export function AdminPage() {
       setPassInput("");
       sessionStorage.setItem("rosea_admin_unlocked", "true");
     } else {
-      setLockError(
-        "Şifrə yanlışdır. Bu bölmə yalnız sayt sahibinin şəxsi girişi üçündür."
-      );
+      setLockError(t.wrongPass);
     }
   };
 
   const handleLockPanel = () => {
     setIsUnlocked(false);
     sessionStorage.removeItem("rosea_admin_unlocked");
-  };
-
-  const appendLogAndAlert = async (
-    newLog: ActivityLogItem,
-    alertText?: string,
-    openPopups = false
-  ) => {
-    const nextLogs = [newLog, ...logs];
-    setLogs(nextLogs);
-    localStorage.setItem(STORAGE_LOGS_KEY, JSON.stringify(nextLogs));
-
-    if (alertText) {
-      setAlertBanner(alertText);
-      await dispatchOwnerAlert({
-        eventType: newLog.type,
-        title: newLog.title,
-        detail: newLog.detail,
-        openPopupsIfEnabled: openPopups,
-      });
-      setAlertQueue(readAlertQueue());
-    }
-  };
-
-  const persistBookingsAndLog = async (
-    nextBookings: SavedBooking[],
-    newLog?: ActivityLogItem,
-    alertText?: string,
-    openPopups = false
-  ) => {
-    setBookings(nextBookings);
-    localStorage.setItem(STORAGE_BOOKINGS_KEY, JSON.stringify(nextBookings));
-
-    if (newLog) {
-      await appendLogAndAlert(newLog, alertText, openPopups);
-    } else if (alertText) {
-      setAlertBanner(alertText);
-      await dispatchOwnerAlert({
-        eventType: "booking",
-        title: "Rezervasiya Yeniləndi",
-        detail: alertText,
-        openPopupsIfEnabled: openPopups,
-      });
-      setAlertQueue(readAlertQueue());
-    }
   };
 
   const handleOwnerReply = async (inquiryId: string) => {
@@ -1267,7 +1525,7 @@ export function AdminPage() {
         ...inq,
         status: "answered",
         ownerReply: draft,
-        repliedAt: formatTimeNow(),
+        repliedAt: formatTimeNow(lang),
       };
       return targetInq;
     });
@@ -1280,11 +1538,11 @@ export function AdminPage() {
         {
           id: `rep-${Date.now()}`,
           type: "reply",
-          title: `${targetInq.name} sorğusuna cavab yazıldı`,
-          detail: `${targetInq.branch} · Cavab: "${draft}"`,
-          timestamp: formatTimeNow(),
+          title: `${targetInq.name}`,
+          detail: draft,
+          timestamp: formatTimeNow(lang),
         },
-        `✦ Cavab Qeydə Alındı: ${targetInq.name} (${targetInq.branch}) üçün cavab yazıldı.`,
+        `${t.replyLabel}: ${targetInq.name}`,
         false
       );
     }
@@ -1296,37 +1554,32 @@ export function AdminPage() {
     );
     setReviews(updated);
     roseaCloudBridge.writeReviews(updated);
-    setAlertBanner("✦ Rəy statusu oxundu kimi qeyd edildi.");
   };
 
   const handleDeleteReview = (revId: string) => {
     const updated = reviews.filter((r) => r.id !== revId);
     setReviews(updated);
     roseaCloudBridge.writeReviews(updated);
-    setAlertBanner("✦ Rəy siyahıdan silindi.");
   };
 
   const handleConfirmBirthdayDiscount = async (bkId: string) => {
-    let infoText = "";
-    const nextBookings = bookings.map((bk) => {
-      if (bk.id !== bkId) return bk;
-      infoText = `${bk.branch} · Ad günü (-10%) endirimi təsdiqləndi`;
-      return {
-        ...bk,
-        birthdayDiscountConfirmed: true,
-        updatedAt: new Date().toISOString(),
-      };
-    });
+    const target = bookings.find((b) => b.id === bkId);
+    if (!target) return;
+    const nextBookings = bookings.map((bk) =>
+      bk.id === bkId
+        ? { ...bk, birthdayDiscountConfirmed: true, updatedAt: new Date().toISOString() }
+        : bk
+    );
     await persistBookingsAndLog(
       nextBookings,
       {
         id: `bday-${Date.now()}`,
         type: "birthday",
-        title: "Ad günü (-10%) endirimi təsdiqləndi",
-        detail: infoText,
-        timestamp: formatTimeNow(),
+        title: t.birthdayDiscountTitle,
+        detail: target.branch,
+        timestamp: formatTimeNow(lang),
       },
-      `🎂 ${infoText}.`,
+      `${t.birthdayDiscountTitle} · ${target.branch}`,
       false
     );
   };
@@ -1335,67 +1588,41 @@ export function AdminPage() {
     bkId: string,
     decision: "verified" | "rejected"
   ) => {
-    let infoText = "";
-    let blockedByValidation = false;
+    const target = bookings.find((b) => b.id === bkId);
+    if (!target) return;
+
+    const docName = target.studentDocName || t.studentCardFallback;
+    let effectiveDecision: "verified" | "rejected" = decision;
+    let note = decision === "verified" ? t.confirmedState : t.studentRejected;
+
+    if (decision === "verified") {
+      const validation = isLikelyStudentCard(target.studentDocName, target.studentCardImage);
+      if (!validation.valid) {
+        effectiveDecision = "rejected";
+        note = validation.reason;
+      }
+    }
 
     const nextBookings = bookings.map((bk) => {
       if (bk.id !== bkId) return bk;
-      const docName = bk.studentDocName || "Tələbə kartı şəkli";
-
-      if (decision === "verified") {
-        const validation = isLikelyStudentCard(
-          bk.studentDocName,
-          bk.studentCardImage
-        );
-        if (!validation.valid) {
-          blockedByValidation = true;
-          infoText = `${bk.branch} · ${docName} → ${validation.reason}`;
-          let nextPrice = bk.finalPrice;
-          const nextDiscounts = [...(bk.discountsApplied || [])];
-          const studentDiscIdx = nextDiscounts.findIndex((d) =>
-            d.toLowerCase().includes("tələbə")
-          );
-          if (studentDiscIdx !== -1) {
-            nextDiscounts.splice(studentDiscIdx, 1);
-            nextPrice = Number((bk.finalPrice / 0.95).toFixed(2));
-          }
-          return {
-            ...bk,
-            finalPrice: nextPrice,
-            discountsApplied: nextDiscounts,
-            studentCardStatus: "rejected" as StudentCardReviewStatus,
-            studentCardNote: validation.reason,
-            updatedAt: new Date().toISOString(),
-          };
-        }
-      }
-
-      infoText = `${bk.branch} · ${docName} → ${
-        decision === "verified" ? "Təsdiqləndi (-5%)" : "Rədd edildi"
-      }`;
-
       let nextPrice = bk.finalPrice;
-      const nextDiscounts = [...(bk.discountsApplied || [])];
+      let nextDiscounts = [...(bk.discountsApplied || [])];
       const studentDiscIdx = nextDiscounts.findIndex((d) =>
         d.toLowerCase().includes("tələbə")
       );
-
-      if (decision === "rejected" && studentDiscIdx !== -1) {
-        nextDiscounts.splice(studentDiscIdx, 1);
-        nextPrice = Number((bk.finalPrice / 0.95).toFixed(2));
-      } else if (decision === "verified" && studentDiscIdx !== -1) {
-        nextDiscounts[studentDiscIdx] = "Tələbə (-5%, Təsdiqləndi)";
+      if (effectiveDecision === "rejected") {
+        const removed = removeStudentDiscountPrice({ ...bk, discountsApplied: nextDiscounts });
+        nextPrice = removed.nextPrice;
+        nextDiscounts = removed.nextDiscounts;
+      } else if (studentDiscIdx !== -1) {
+        nextDiscounts[studentDiscIdx] = t.studentVerified;
       }
-
       return {
         ...bk,
         finalPrice: nextPrice,
         discountsApplied: nextDiscounts,
-        studentCardStatus: decision as StudentCardReviewStatus,
-        studentCardNote:
-          decision === "verified"
-            ? "Admin tərəfindən təsdiqləndi"
-            : "Admin tərəfindən rədd edildi",
+        studentCardStatus: effectiveDecision,
+        studentCardNote: note,
         updatedAt: new Date().toISOString(),
       };
     });
@@ -1405,14 +1632,11 @@ export function AdminPage() {
       {
         id: `std-${Date.now()}`,
         type: "student_card",
-        title:
-          decision === "verified" && !blockedByValidation
-            ? "Tələbə kartı şəkli təsdiqləndi"
-            : "Tələbə kartı uyğun deyil / rədd edildi",
-        detail: infoText,
-        timestamp: formatTimeNow(),
+        title: effectiveDecision === "verified" ? t.studentVerified : t.studentRejected,
+        detail: `${target.branch} · ${docName}`,
+        timestamp: formatTimeNow(lang),
       },
-      `✦ Tələbə Kartı Yoxlaması: ${infoText}.`,
+      `${t.studentCardFallback} · ${note}`,
       false
     );
   };
@@ -1420,7 +1644,6 @@ export function AdminPage() {
   const upcoming24hBookings = useMemo(() => {
     const now = Date.now();
     const twentyFourHoursMs = 24 * 60 * 60 * 1000;
-
     return bookings.filter((bk) => {
       if ((bk.status || "Aktiv") === "Ləğv Edildi") return false;
       const firstG = bk.guestsDetails?.[0];
@@ -1432,32 +1655,24 @@ export function AdminPage() {
   }, [bookings]);
 
   const sendReminderForBooking = async (bkId: string) => {
-    let infoText = "";
-    const nextBookings = bookings.map((bk) => {
-      if (bk.id !== bkId) return bk;
-      const firstG = bk.guestsDetails?.[0];
-      infoText = `${bk.branch} · ${firstG?.serviceName || "Seans"} (${
-        firstG?.date || ""
-      } · ${firstG?.timeSlot || ""}) · Bildiriş: ${formatChannelLabel(
-        bk.reminderChannel
-      )}`;
-      return {
-        ...bk,
-        reminder24hSent: true,
-        updatedAt: new Date().toISOString(),
-      };
-    });
-
+    const target = bookings.find((b) => b.id === bkId);
+    if (!target) return;
+    const firstG = target.guestsDetails?.[0];
+    const nextBookings = bookings.map((bk) =>
+      bk.id === bkId
+        ? { ...bk, reminder24hSent: true, updatedAt: new Date().toISOString() }
+        : bk
+    );
     await persistBookingsAndLog(
       nextBookings,
       {
         id: `log-${Date.now()}`,
         type: "reminder",
-        title: "24 saatlıq xatırlatma bildirişi göndərildi",
-        detail: infoText,
-        timestamp: formatTimeNow(),
+        title: t.remindersTitle,
+        detail: `${target.branch} · ${firstG?.serviceName || t.sessionFallback}`,
+        timestamp: formatTimeNow(lang),
       },
-      `✦ 24 Saatlıq Xatırlatma: ${infoText} üçün bildiriş qeydə alındı.`,
+      `${t.sentBadge} · ${target.branch}`,
       false
     );
   };
@@ -1465,53 +1680,34 @@ export function AdminPage() {
   const run24hCheckNow = async () => {
     const unsent = upcoming24hBookings.filter((b) => !b.reminder24hSent);
     if (upcoming24hBookings.length === 0) {
-      setAlertBanner(
-        "✦ 24 Saatlıq Yoxlama: Hazırda yaxın 24 saat ərzində başlayan aktiv rezervasiya yoxdur."
-      );
+      setAlertBanner(t.noUpcoming24h);
       return;
     }
-    if (unsent.length === 0) {
-      setAlertBanner(
-        `✦ 24 Saatlıq Yoxlama: Yaxın 24 saatdakı ${upcoming24hBookings.length} rezervasiyanın hamısına artıq xatırlatma göndərilib.`
-      );
-      return;
-    }
-    const msg = `✦ 24 Saatlıq Yoxlama: Xatırlatma gözləyən ${unsent.length} rezervasiya aşkarlandı.`;
+    const msg =
+      unsent.length === 0
+        ? `${t.reminderSentSummary} ${upcoming24hBookings.length}`
+        : `${t.reminderPendingSummary} ${unsent.length}`;
     setAlertBanner(msg);
-    await dispatchOwnerAlert({
-      eventType: "reminder",
-      title: "24 Saatlıq Xatırlatma Xəbərdarlığı",
-      detail: msg,
-      openPopupsIfEnabled: false,
-    });
-    setAlertQueue(readAlertQueue());
   };
 
   const confirmBooking = async (bkId: string) => {
-    let infoText = "";
-    const nextBookings = bookings.map((bk) => {
-      if (bk.id !== bkId) return bk;
-      const firstG = bk.guestsDetails?.[0];
-      infoText = `${bk.branch} · ${firstG?.serviceName || "Seans"} (${
-        firstG?.date || ""
-      } · ${firstG?.timeSlot || ""})`;
-      return {
-        ...bk,
-        status: "Təsdiqləndi" as BookingStatus,
-        updatedAt: new Date().toISOString(),
-      };
-    });
-
+    const target = bookings.find((b) => b.id === bkId);
+    if (!target) return;
+    const nextBookings = bookings.map((bk) =>
+      bk.id === bkId
+        ? { ...bk, status: "Təsdiqləndi" as BookingStatus, updatedAt: new Date().toISOString() }
+        : bk
+    );
     await persistBookingsAndLog(
       nextBookings,
       {
         id: `log-${Date.now()}`,
         type: "confirm",
-        title: "Rezervasiya təsdiqləndi",
-        detail: infoText,
-        timestamp: formatTimeNow(),
+        title: t.confirmedState,
+        detail: target.branch,
+        timestamp: formatTimeNow(lang),
       },
-      `✦ Bildiriş: ${infoText} təsdiqləndi.`,
+      `${t.confirmedState} · ${target.branch}`,
       false
     );
   };
@@ -1524,73 +1720,55 @@ export function AdminPage() {
   };
 
   const saveReschedule = async (bkId: string) => {
-    let changedInfo = "";
-    const nextBookings = bookings.map((bk) => {
-      if (bk.id !== bkId) return bk;
-      const updatedGuests = bk.guestsDetails.map((g, idx) =>
-        idx === 0
-          ? {
-              ...g,
-              date: editDate || g.date,
-              timeSlot: editTime || g.timeSlot,
-            }
-          : g
-      );
-      changedInfo = `${bk.branch} · ${
-        updatedGuests[0]?.serviceName || "Seans"
-      } → ${updatedGuests[0]?.date || ""} saat ${
-        updatedGuests[0]?.timeSlot || ""
-      }`;
-      return {
-        ...bk,
-        guestsDetails: updatedGuests,
-        status: "Vaxt Dəyişdirildi" as BookingStatus,
-        reminder24hSent: false,
-        updatedAt: new Date().toISOString(),
-      };
-    });
-
+    const target = bookings.find((b) => b.id === bkId);
+    if (!target) return;
+    const updatedGuests = (target.guestsDetails || []).map((g, idx) =>
+      idx === 0 ? { ...g, date: editDate || g.date, timeSlot: editTime || g.timeSlot } : g
+    );
+    const nextBookings = bookings.map((bk) =>
+      bk.id === bkId
+        ? {
+            ...bk,
+            guestsDetails: updatedGuests,
+            status: "Vaxt Dəyişdirildi" as BookingStatus,
+            reminder24hSent: false,
+            updatedAt: new Date().toISOString(),
+          }
+        : bk
+    );
     await persistBookingsAndLog(
       nextBookings,
       {
         id: `log-${Date.now()}`,
         type: "reschedule",
-        title: "Rezervasiya tarix/saatı dəyişdirildi",
-        detail: changedInfo,
-        timestamp: formatTimeNow(),
+        title: t.rescheduleBtn,
+        detail: `${target.branch} · ${updatedGuests[0]?.date || ""} ${updatedGuests[0]?.timeSlot || ""}`,
+        timestamp: formatTimeNow(lang),
       },
-      `✧ Bildiriş: Rezervasiya vaxtı yeniləndi — ${changedInfo}.`,
+      `${t.saveBtn} · ${target.branch}`,
       false
     );
-
     setEditingId(null);
   };
 
   const cancelBooking = async (bkId: string) => {
-    let cancelledInfo = "";
-    const nextBookings = bookings.map((bk) => {
-      if (bk.id !== bkId) return bk;
-      const firstG = bk.guestsDetails?.[0];
-      cancelledInfo = `${bk.branch} · ${firstG?.serviceName || "Seans"} (${
-        firstG?.date || ""
-      } · ${firstG?.timeSlot || ""}) · ${bk.finalPrice} AZN`;
-      return {
-        ...bk,
-        status: "Ləğv Edildi" as BookingStatus,
-        updatedAt: new Date().toISOString(),
-      };
-    });
-
+    const target = bookings.find((b) => b.id === bkId);
+    if (!target) return;
+    const nextBookings = bookings.map((bk) =>
+      bk.id === bkId
+        ? { ...bk, status: "Ləğv Edildi" as BookingStatus, updatedAt: new Date().toISOString() }
+        : bk
+    );
     await persistBookingsAndLog(
       nextBookings,
       {
         id: `log-${Date.now()}`,
         type: "cancel",
-        title: "Rezervasiya ləğv edildi",
-        detail: cancelledInfo,
-        timestamp: formatTimeNow(),
+        title: t.cancelBtn,
+        detail: target.branch,
+        timestamp: formatTimeNow(lang),
       },
-      `❀ Bildiriş: Rezervasiya ləğv edildi — ${cancelledInfo}.`,
+      `${t.cancelBtn} · ${target.branch}`,
       false
     );
   };
@@ -1598,21 +1776,15 @@ export function AdminPage() {
   const changeLang = (newLang: Lang) => {
     setLang(newLang);
     setLangOpen(false);
+    setAlertBanner(UI_TEXT[newLang].alertReady);
     localStorage.setItem("rosea_lang", newLang);
   };
 
-  const t = UI_TEXT[lang];
-
   const stats = useMemo(() => {
-    const pendingInquiriesCount = inquiries.filter(
-      (i) => i.status !== "answered"
-    ).length;
+    const pendingInquiriesCount = inquiries.filter((i) => i.status !== "answered").length;
     const avgRating =
       reviews.length > 0
-        ? (
-            reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) /
-            reviews.length
-          ).toFixed(1)
+        ? (reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviews.length).toFixed(1)
         : "0.0";
     return {
       registeredUsers: users.length,
@@ -1629,26 +1801,36 @@ export function AdminPage() {
       const matchesStatus = filterTab === "ALL" || currentStatus === filterTab;
       const q = searchText.trim().toLowerCase();
       if (!q) return matchesStatus;
-      const inBranch = bk.branch.toLowerCase().includes(q);
-      const inCustomer = (bk.customerName || "").toLowerCase().includes(q);
-      const inGuests = bk.guestsDetails.some(
-        (g) =>
-          g.serviceName.toLowerCase().includes(q) ||
-          g.specialistName.toLowerCase().includes(q) ||
-          g.date.toLowerCase().includes(q)
+      return (
+        matchesStatus &&
+        (bk.branch.toLowerCase().includes(q) ||
+          (bk.customerName || "").toLowerCase().includes(q) ||
+          (bk.guestsDetails || []).some(
+            (g) =>
+              g.serviceName.toLowerCase().includes(q) ||
+              g.specialistName.toLowerCase().includes(q) ||
+              g.date.toLowerCase().includes(q)
+          ))
       );
-      return matchesStatus && (inBranch || inCustomer || inGuests);
     });
   }, [bookings, filterTab, searchText]);
 
   const navItems = [
-    { href: "/", label: t.nav.home, tone: "nav-g-warm" },
-    { href: "/salons", label: t.nav.salons, tone: "nav-g-champagne" },
-    { href: "/services", label: t.nav.services, tone: "nav-g-sand" },
-    { href: "/specialists", label: t.nav.specialists, tone: "nav-g-champagne" },
-    { href: "/vip-cards", label: t.nav.cards, tone: "nav-g-warm" },
-    { href: "/guide", label: t.nav.guide, tone: "nav-g-sand" },
-    { href: "/contact", label: t.nav.contact, tone: "nav-g-champagne" },
+    { href: "/", label: t.nav.home },
+    { href: "/salons", label: t.nav.salons },
+    { href: "/services", label: t.nav.services },
+    { href: "/specialists", label: t.nav.specialists },
+    { href: "/vip-cards", label: t.nav.cards },
+    { href: "/guide", label: t.nav.guide },
+    { href: "/contact", label: t.nav.contact },
+  ];
+
+  const filterTabs: { key: "ALL" | BookingStatus; label: string }[] = [
+    { key: "ALL", label: t.filterAll },
+    { key: "Aktiv", label: t.filterActive },
+    { key: "Təsdiqləndi", label: t.filterConfirmed },
+    { key: "Vaxt Dəyişdirildi", label: t.filterRescheduled },
+    { key: "Ləğv Edildi", label: t.filterCancelled },
   ];
 
   return (
@@ -1658,74 +1840,100 @@ export function AdminPage() {
     >
       <style jsx global>{`
         :root {
-          --champagne-bg: #f9f7f2;
-          --champagne-warm: #e6d8bc;
-          --sand-gold: #dfd0b0;
+          --champagne: #f9f7f2;
+          --sand-gold: #e6d7b7;
+          --gold-light: #fff3d1;
+          --gold-soft: #ead49b;
           --emerald: #183a32;
-          --emerald-dark: #112a24;
-          --gold: #c6a467;
-          --gold-soft: #e6ca94;
+          --emerald-deep: #112a24;
+          --emerald-rich: #1e463c;
         }
 
-        *,
-        *::before,
-        *::after {
-          margin: 0;
-          padding: 0;
-          box-sizing: border-box;
-        }
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-        html,
-        body {
-          background-color: #cfa963;
-          color: var(--emerald);
+        html, body {
+          background-color: var(--emerald-deep);
+          color: var(--champagne);
           font-family: var(--font-jakarta), sans-serif;
+          font-size: 17px;
           overflow-x: hidden;
+          -webkit-font-smoothing: antialiased;
+          font-variant-numeric: tabular-nums;
         }
 
-        .burst-layer {
+        .click-burst-overlay {
           position: fixed;
           inset: 0;
           pointer-events: none;
           z-index: 999;
+          overflow: hidden;
         }
-
         .burst-ring {
           position: fixed;
           width: 22px;
           height: 22px;
-          margin-left: -11px;
-          margin-top: -11px;
+          margin: -11px 0 0 -11px;
           border-radius: 999px;
-          border: 2px solid #fff4d6;
-          box-shadow: 0 0 24px rgba(255, 240, 199, 0.95);
-          animation: burstRingAnim 0.88s cubic-bezier(0.14, 0.9, 0.25, 1) forwards;
+          border: 2px solid var(--gold-light);
+          box-shadow: 0 0 18px rgba(255, 243, 209, 0.95);
+          animation: burstRingAnim 0.72s cubic-bezier(0.14, 0.92, 0.25, 1) forwards;
         }
-
-        .burst-star {
+        .burst-ring.outer {
+          animation-delay: 0.06s;
+          border-color: var(--gold-soft);
+          animation-duration: 0.78s;
+        }
+        .burst-spark {
           position: fixed;
           font-size: 1.15rem;
-          color: #fff6de;
-          text-shadow: 0 0 14px rgba(255, 232, 176, 0.95);
+          color: var(--gold-light);
+          text-shadow: 0 0 12px rgba(255, 243, 209, 1);
           transform: translate(-50%, -50%);
-          animation: burstStarAnim 0.9s cubic-bezier(0.14, 0.9, 0.25, 1) forwards;
+          animation: burstSparkAnim 0.76s cubic-bezier(0.14, 0.92, 0.25, 1) forwards;
         }
-
-        .burst-star.b1 { --tx: -52px; --ty: -46px; --rot: -180deg; }
-        .burst-star.b2 { --tx: 54px; --ty: -42px; --rot: 185deg; }
-        .burst-star.b3 { --tx: -48px; --ty: 50px; --rot: -195deg; }
-        .burst-star.b4 { --tx: 50px; --ty: 50px; --rot: 195deg; }
-        .burst-star.b5 { --tx: 0px; --ty: -66px; --rot: 240deg; }
-        .burst-star.b6 { --tx: 0px; --ty: 64px; --rot: -220deg; }
+        .burst-spark.s1 { --tx: -36px; --ty: -30px; --r: -165deg; }
+        .burst-spark.s2 { --tx: 36px; --ty: -30px; --r: 165deg; }
+        .burst-spark.s3 { --tx: -34px; --ty: 34px; --r: -190deg; }
+        .burst-spark.s4 { --tx: 34px; --ty: 34px; --r: 190deg; }
+        .burst-spark.s5 { --tx: 0px; --ty: -46px; --r: 120deg; }
+        .burst-spark.s6 { --tx: 0px; --ty: 44px; --r: -120deg; }
 
         @keyframes burstRingAnim {
-          0% { transform: scale(0.25); opacity: 1; }
-          100% { transform: scale(6.2); opacity: 0; }
+          0% { transform: scale(0.2); opacity: 1; }
+          100% { transform: scale(4.1); opacity: 0; }
         }
-
-        @keyframes burstStarAnim {
+        @keyframes burstSparkAnim {
           0% { transform: translate(-50%, -50%) scale(0.35) rotate(0deg); opacity: 1; }
-          100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.6) rotate(var(--rot)); opacity: 0; }
+          100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.32) rotate(var(--r)); opacity: 0; }
+        }
+        @keyframes sparkleTwinkle {
+          0%, 100% { transform: scale(0.65) rotate(0deg); opacity: 0.25; }
+          50% { transform: scale(1.45) rotate(45deg); opacity: 0.95; }
+        }
+        @keyframes auraDrift {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.5; }
+          50% { transform: translate3d(30px, -20px, 0) scale(1.14); opacity: 0.85; }
+        }
+        @keyframes shimmerSweep {
+          0%, 58% { left: -120%; }
+          100% { left: 155%; }
+        }
+        @keyframes goldEdgeFlow {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+        @keyframes haloSpin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes pulseDot {
+          0%, 100% { transform: scale(1); opacity: 1; }
+          50% { transform: scale(1.38); opacity: 0.55; }
+        }
+        @keyframes cardReveal {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
         }
 
         .top-bar {
@@ -1734,779 +1942,726 @@ export function AdminPage() {
           left: 0;
           width: 100%;
           z-index: 100;
-          background: rgba(17, 42, 36, 0.96);
+          background: rgba(24, 58, 50, 0.96);
           backdrop-filter: blur(14px);
-          border-bottom: 1.5px solid rgba(230, 202, 148, 0.6);
-          padding: 13px 3%;
+          border-bottom: 1.5px solid rgba(255, 243, 209, 0.45);
+          padding: 9px 3.5%;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
-          box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+          gap: 10px;
         }
 
         .brand-mark {
           font-family: var(--font-great-vibes), cursive;
-          font-size: 2.4rem;
-          color: var(--champagne-bg);
+          font-size: 2.5rem;
+          color: var(--gold-light);
           text-decoration: none;
           line-height: 1;
-          white-space: nowrap;
-          text-shadow: 0 0 16px rgba(230, 202, 148, 0.45);
-          transition: transform 0.25s ease;
+          flex-shrink: 0;
+          transition: transform 0.25s ease, text-shadow 0.25s ease;
         }
-
-        .brand-mark:hover { transform: scale(1.06); }
-        .brand-mark span { color: var(--gold); }
+        .brand-mark:hover { transform: scale(1.05); text-shadow: 0 0 18px rgba(255, 243, 209, 0.85); }
+        .brand-mark span { color: var(--gold-soft); }
 
         .atelier-pill-nav ul {
           list-style: none;
           display: flex;
           align-items: center;
-          gap: 9px;
-          flex-wrap: wrap;
+          gap: 5px;
+          flex-wrap: nowrap;
         }
 
         .atelier-pill-link {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
           text-decoration: none;
           font-family: var(--font-cormorant), serif;
-          font-style: normal;
-          font-size: 1.08rem;
+          font-size: 1.18rem;
           font-weight: 700;
-          letter-spacing: 0.3px;
-          padding: 6px 14px;
+          padding: 5px 11px;
           border-radius: 999px;
+          color: var(--champagne);
+          background: rgba(255, 243, 209, 0.08);
+          border: 1px solid rgba(255, 243, 209, 0.34);
           white-space: nowrap;
-          background: rgba(249, 247, 242, 0.04);
-          border: 1px solid rgba(198, 164, 103, 0.26);
-          transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .atelier-pill-link:hover {
-          transform: translateY(-2px) scale(1.03);
-          background: rgba(198, 164, 103, 0.18);
-          border-color: var(--gold-soft);
-          box-shadow: 0 6px 18px rgba(198, 164, 103, 0.28);
-        }
-
-        .nav-g-warm { color: var(--gold-soft); }
-        .nav-g-champagne { color: var(--champagne-bg); }
-        .nav-g-sand { color: var(--sand-gold); }
-
-        .right-controls {
-          display: flex;
-          align-items: center;
-          gap: 10px;
           flex-shrink: 0;
+          transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+        }
+        .atelier-pill-link:hover {
+          background: rgba(255, 243, 209, 0.22);
+          border-color: var(--gold-light);
+          box-shadow: 0 4px 14px rgba(255, 243, 209, 0.22);
         }
 
+        .right-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
         .lang-box { position: relative; }
 
         .lang-trigger {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
-          background: var(--emerald-dark);
-          border: 1px solid rgba(230, 202, 148, 0.5);
+          justify-content: center;
+          gap: 5px;
+          min-width: 72px;
+          background: rgba(255, 243, 209, 0.14);
+          border: 1.5px solid rgba(255, 243, 209, 0.55);
           border-radius: 999px;
-          color: var(--gold-soft);
+          color: var(--gold-light);
           font-weight: 700;
-          font-size: 0.78rem;
+          font-size: 1rem;
           padding: 6px 12px;
           cursor: pointer;
+          white-space: nowrap;
+          transition: all 0.2s ease;
         }
+        .lang-trigger:active { transform: scale(0.94); }
 
         .lang-menu {
           position: absolute;
-          top: calc(100% + 8px);
+          top: calc(100% + 6px);
           right: 0;
-          min-width: 78px;
-          background: var(--emerald-dark);
-          border: 1px solid rgba(230, 202, 148, 0.5);
+          background: var(--emerald-deep);
+          border: 1.5px solid rgba(255, 243, 209, 0.6);
           border-radius: 14px;
-          padding: 6px;
+          padding: 4px;
           display: flex;
           flex-direction: column;
-          gap: 3px;
+          gap: 2px;
           z-index: 150;
+          animation: cardReveal 0.18s ease both;
         }
 
         .lang-option {
           border: none;
           background: transparent;
-          color: var(--champagne-bg);
-          font-size: 0.78rem;
-          font-weight: 600;
-          padding: 6px 10px;
-          border-radius: 9px;
+          color: var(--champagne);
+          font-size: 1rem;
+          padding: 6px 12px;
+          border-radius: 10px;
           cursor: pointer;
+          white-space: nowrap;
         }
-
-        .lang-option.selected {
-          background: rgba(198, 164, 103, 0.28);
-          color: #fff2d4;
-          font-weight: 700;
-        }
+        .lang-option.selected { background: rgba(255, 243, 209, 0.24); color: var(--gold-light); font-weight: 700; }
 
         .account-text-link {
           text-decoration: none;
-          font-size: 0.84rem;
+          font-size: 1rem;
           font-weight: 700;
-          color: var(--emerald);
-          background: linear-gradient(135deg, #fff3d6, var(--gold-soft));
+          color: var(--emerald-deep);
+          background: linear-gradient(135deg, var(--gold-light), var(--gold-soft));
           padding: 6px 15px;
           border-radius: 999px;
           white-space: nowrap;
+          flex-shrink: 0;
+          transition: box-shadow 0.2s ease;
         }
+        .account-text-link:hover { box-shadow: 0 6px 18px rgba(255, 243, 209, 0.42); }
 
         .burger-btn {
           display: none;
-          background: var(--emerald-dark);
-          border: 1px solid rgba(198, 164, 103, 0.5);
-          border-radius: 8px;
-          padding: 4px 10px;
-          font-size: 1.2rem;
-          color: var(--gold-soft);
+          background: rgba(255, 243, 209, 0.14);
+          border: 1px solid rgba(255, 243, 209, 0.5);
+          border-radius: 10px;
+          padding: 5px 11px;
+          font-size: 1.25rem;
+          color: var(--gold-light);
+          cursor: pointer;
         }
 
         .admin-stage {
           position: relative;
           min-height: 100vh;
-          padding: 104px 3% 42px;
-          overflow: hidden;
-          background-color: #cfa963;
-          background-image:
-            radial-gradient(circle at 12% 16%, rgba(255, 247, 218, 0.86), transparent 44%),
-            radial-gradient(circle at 88% 18%, rgba(24, 58, 50, 0.42), transparent 48%),
-            radial-gradient(circle at 50% 85%, rgba(24, 58, 50, 0.45), transparent 55%),
-            repeating-linear-gradient(
-              45deg,
-              rgba(255, 249, 230, 0.2) 0px,
-              rgba(255, 249, 230, 0.2) 1px,
-              transparent 1px,
-              transparent 24px
-            ),
-            linear-gradient(145deg, #efd08d 0%, #cfa963 48%, #224439 100%);
+          padding: 82px 3.5% 38px;
+          background:
+            radial-gradient(circle at 12% 14%, rgba(255, 243, 209, 0.16), transparent 46%),
+            radial-gradient(circle at 88% 24%, rgba(234, 212, 155, 0.18), transparent 48%),
+            linear-gradient(160deg, var(--emerald-rich) 0%, var(--emerald) 48%, var(--emerald-deep) 100%);
         }
 
-        .bg-stars-layer {
+        .ambient-orb {
           position: fixed;
-          inset: 0;
-          z-index: 0;
+          border-radius: 999px;
           pointer-events: none;
-          overflow: hidden;
+          z-index: 0;
+          filter: blur(44px);
+          animation: auraDrift 8.5s ease-in-out infinite;
         }
-
-        .bg-four-point-star {
-          position: absolute;
-          transform-origin: center;
-          animation: fourPointTwinkle var(--star-dur, 3s) ease-in-out var(--star-delay, 0s) infinite;
+        .ambient-orb.one {
+          width: 320px;
+          height: 320px;
+          top: 15%;
+          left: 5%;
+          background: radial-gradient(circle, rgba(255, 243, 209, 0.18), transparent 72%);
         }
-
-        .bg-four-point-star svg {
-          filter: drop-shadow(0 0 14px rgba(255, 230, 160, 0.95))
-            drop-shadow(0 0 24px rgba(198, 164, 103, 0.8));
+        .ambient-orb.two {
+          width: 360px;
+          height: 360px;
+          bottom: 14%;
+          right: 5%;
+          background: radial-gradient(circle, rgba(234, 212, 155, 0.2), transparent 72%);
+          animation-delay: -4s;
         }
-
-        @keyframes fourPointTwinkle {
-          0%, 100% {
-            opacity: 0.45;
-            transform: scale(0.84) rotate(var(--star-rot, 0deg));
-          }
-          50% {
-            opacity: 1;
-            transform: scale(1.42) rotate(calc(var(--star-rot, 0deg) + 34deg));
-          }
+        .sparkle-star {
+          position: fixed;
+          border-radius: 2px;
+          background: linear-gradient(135deg, #ffffff, var(--gold-light));
+          box-shadow: 0 0 14px rgba(255, 243, 209, 0.95);
+          pointer-events: none;
+          z-index: 0;
+          animation: sparkleTwinkle 3.4s ease-in-out infinite;
         }
 
         .lock-gate-wrap {
           position: relative;
-          z-index: 2;
-          max-width: 520px;
-          margin: 50px auto;
-          border-radius: 28px;
-          padding: 34px 30px;
-          background: linear-gradient(155deg, rgba(28, 68, 58, 0.98), rgba(15, 38, 32, 0.99));
-          border: 1.5px solid #fff2d2;
-          box-shadow:
-            0 26px 56px rgba(68, 44, 10, 0.5),
-            0 0 38px rgba(230, 202, 148, 0.36);
+          z-index: 1;
+          max-width: 440px;
+          margin: 64px auto;
+          border-radius: 24px;
+          padding: 24px 22px;
+          background: linear-gradient(135deg, #1b4439 0%, #14322a 68%, #2a4d41 100%);
+          border: 1.5px solid rgba(255, 243, 209, 0.65);
+          box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42), 0 0 24px rgba(255, 243, 209, 0.18);
           text-align: center;
-          color: var(--champagne-bg);
-          animation: grandRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+          color: var(--champagne);
+          animation: cardReveal 0.35s ease both;
         }
 
         .lock-halo-badge {
-          width: 74px;
-          height: 74px;
-          margin: 0 auto 14px;
+          width: 56px;
+          height: 56px;
+          margin: 0 auto 10px;
           border-radius: 999px;
-          background: linear-gradient(135deg, #fff5d6, var(--gold-soft), var(--gold));
-          color: var(--emerald-dark);
+          background: linear-gradient(135deg, var(--gold-light), var(--gold-soft));
+          color: var(--emerald-deep);
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 2px solid #ffffff;
-          animation: haloPulse 2.4s ease-in-out infinite;
-        }
-
-        @keyframes haloPulse {
-          0%, 100% {
-            transform: scale(1);
-            box-shadow: 0 0 18px rgba(230, 202, 148, 0.65), 0 0 0 0 rgba(255, 242, 210, 0.45);
-          }
-          50% {
-            transform: scale(1.07);
-            box-shadow: 0 0 34px rgba(255, 243, 210, 0.95), 0 0 0 8px rgba(230, 202, 148, 0.12);
-          }
+          box-shadow: 0 0 22px rgba(255, 243, 209, 0.55);
         }
 
         .admin-wrap {
           position: relative;
           z-index: 1;
-          max-width: 1420px;
+          max-width: 1240px;
           margin: 0 auto;
           display: flex;
           flex-direction: column;
-          gap: 18px;
-          animation: grandRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+          gap: 12px;
+          animation: cardReveal 0.35s ease both;
         }
 
         .ornate-banner {
-          --gx: 50%;
-          --gy: 50%;
           position: relative;
           overflow: hidden;
-          border-radius: 28px;
-          padding: 20px 28px;
-          background: linear-gradient(135deg, rgba(30, 70, 60, 0.98) 0%, rgba(17, 42, 36, 0.99) 100%);
-          border: 1.5px solid #fff2d2;
-          box-shadow:
-            0 24px 52px rgba(75, 48, 12, 0.45),
-            0 0 34px rgba(230, 202, 148, 0.3);
+          min-height: 86px;
+          border-radius: 22px;
+          padding: 13px 20px;
+          background: linear-gradient(115deg, #173a32 0%, #245749 52%, #4a5a44 82%, #d8c38c 100%);
+          background-size: 200% 200%;
+          animation: goldEdgeFlow 7s ease infinite;
+          color: var(--gold-light);
+          border: 1.5px solid rgba(255, 243, 209, 0.78);
+          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 243, 209, 0.5);
           display: flex;
           align-items: center;
           justify-content: space-between;
           flex-wrap: wrap;
-          gap: 14px;
-          will-change: transform;
+          gap: 10px;
         }
-
-        .ornate-banner::before,
-        .panel-box::before {
+        .ornate-banner::before {
           content: "";
           position: absolute;
-          inset: 0;
-          background: radial-gradient(
-            circle at var(--gx, 50%) var(--gy, 50%),
-            rgba(255, 242, 212, 0.22),
-            transparent 55%
-          );
+          inset: -60%;
+          background: conic-gradient(from 0deg, transparent, rgba(255, 243, 209, 0.16), transparent 45%);
+          animation: haloSpin 14s linear infinite;
           pointer-events: none;
-          z-index: 1;
         }
-
         .ornate-banner::after {
           content: "";
           position: absolute;
-          top: -65%;
+          top: -55%;
           left: -120%;
-          width: 55%;
-          height: 230%;
-          background: linear-gradient(
-            90deg,
-            transparent,
-            rgba(255, 245, 214, 0.4),
-            transparent
-          );
-          transform: rotate(22deg);
-          animation: shimmerSweep 3.8s ease-in-out infinite;
+          width: 48%;
+          height: 210%;
+          background: linear-gradient(90deg, transparent, rgba(255, 247, 224, 0.45), transparent);
+          transform: rotate(20deg);
+          animation: shimmerSweep 5s ease-in-out infinite;
           pointer-events: none;
-          z-index: 2;
         }
 
-        .ornate-banner > *,
-        .panel-box > * {
-          position: relative;
-          z-index: 3;
+        .live-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 999px;
+          background: var(--gold-light);
+          box-shadow: 0 0 12px rgba(255, 243, 209, 1);
+          animation: pulseDot 2s ease-in-out infinite;
         }
 
         .ornate-script-title {
+          position: relative;
           font-family: var(--font-great-vibes), cursive;
-          font-size: clamp(2.5rem, 4.4vw, 3.8rem);
+          font-size: clamp(2.5rem, 3.8vw, 3.35rem);
           font-weight: 400;
-          line-height: 1.1;
-          background: linear-gradient(
-            115deg,
-            #fffdf7 0%,
-            #f8e2a8 28%,
-            #c6a467 52%,
-            #fff9e8 78%,
-            #e6ca94 100%
-          );
-          background-size: 220% auto;
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          filter: drop-shadow(0 4px 16px rgba(230, 202, 148, 0.6));
-          animation: goldShimmerWave 4s ease-in-out infinite;
+          line-height: 1;
+          color: var(--gold-light);
+          text-shadow: 0 2px 12px rgba(0, 0, 0, 0.38);
+          white-space: nowrap;
         }
 
         .ornate-italic-sub {
+          position: relative;
           font-family: var(--font-cormorant), serif;
           font-style: italic;
-          font-size: 1.12rem;
-          font-weight: 700;
-          color: var(--gold-soft);
-          margin-top: 3px;
+          font-size: 1.32rem;
+          color: var(--champagne);
+          margin-top: 2px;
+          font-weight: 600;
         }
 
         .notification-strip {
-          padding: 12px 18px;
+          min-height: 52px;
+          padding: 9px 15px;
           border-radius: 18px;
-          background: linear-gradient(135deg, #fffdf7, var(--champagne-warm));
-          color: var(--emerald-dark);
-          border: 1.5px solid #fff2d2;
-          box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+          background: linear-gradient(90deg, #16372f 0%, #235346 68%, #475845 100%);
+          color: var(--gold-light);
+          border: 1.5px solid rgba(255, 243, 209, 0.58);
+          box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
+          gap: 8px;
           flex-wrap: wrap;
-          font-size: 0.85rem;
-          font-weight: 700;
-          animation: bellGlow 2.8s ease-in-out infinite;
-        }
-
-        @keyframes bellGlow {
-          0%, 100% { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2), 0 0 12px rgba(230, 202, 148, 0.45); }
-          50% { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.26), 0 0 24px rgba(255, 240, 199, 0.85); }
+          font-size: 1.04rem;
+          font-weight: 600;
         }
 
         .stats-row {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 14px;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 11px;
         }
 
         .stat-tile {
-          padding: 15px 16px;
-          border-radius: 20px;
-          background: linear-gradient(135deg, #fffdf7, var(--sand-gold));
-          color: var(--emerald-dark);
-          border: 1.5px solid #fff2d2;
-          box-shadow: 0 12px 24px rgba(0, 0, 0, 0.22);
-          transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease;
+          position: relative;
+          overflow: hidden;
+          min-height: 68px;
+          padding: 10px 15px;
+          border-radius: 19px;
+          background: linear-gradient(125deg, #16372f 0%, #214e42 62%, #6d6b4c 92%, #ebd69e 100%);
+          background-size: 180% 180%;
+          animation: goldEdgeFlow 8s ease infinite;
+          color: var(--gold-light);
+          border: 1.5px solid rgba(255, 243, 209, 0.72);
+          box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 243, 209, 0.45);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          transition: border-color 0.22s ease, box-shadow 0.22s ease;
         }
-
+        .stat-tile::after {
+          content: "✦ ✧ ✦";
+          position: absolute;
+          top: 4px;
+          right: 10px;
+          font-size: 0.62rem;
+          letter-spacing: 3px;
+          color: rgba(255, 247, 224, 0.65);
+          pointer-events: none;
+        }
         .stat-tile:hover {
-          transform: translateY(-5px) scale(1.03);
-          box-shadow: 0 18px 34px rgba(0, 0, 0, 0.28), 0 0 22px rgba(255, 242, 210, 0.75);
+          border-color: #ffffff;
+          box-shadow: 0 14px 28px rgba(0, 0, 0, 0.38), 0 0 20px rgba(255, 243, 209, 0.35);
         }
 
         .stat-big {
-          font-family: var(--font-great-vibes), cursive;
-          font-size: 2.3rem;
+          font-family: var(--font-cormorant), serif;
+          font-size: 2.2rem;
+          font-weight: 700;
           line-height: 1;
+          color: var(--gold-light);
+          white-space: nowrap;
+          flex-shrink: 0;
+          text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
         }
 
         .stat-label {
+          font-size: 1.02rem;
+          font-weight: 700;
+          color: var(--champagne);
+          text-align: right;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .uniform-grid-2 {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+          align-items: stretch;
+        }
+
+        .panel-box {
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          position: relative;
+          overflow: hidden;
+          border-radius: 22px;
+          padding: 13px 16px;
+          background:
+            radial-gradient(circle at 96% 6%, rgba(255, 243, 209, 0.24), transparent 28%),
+            linear-gradient(145deg, #16372f 0%, #1d463b 58%, #285649 100%);
+          color: var(--champagne);
+          border: 1.5px solid rgba(255, 243, 209, 0.66);
+          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 243, 209, 0.38);
+          transition: border-color 0.24s ease, box-shadow 0.24s ease;
+        }
+        .panel-box::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background-image:
+            radial-gradient(circle at 18% 24%, rgba(255, 243, 209, 0.35) 1.2px, transparent 1.6px),
+            radial-gradient(circle at 82% 18%, rgba(255, 243, 209, 0.45) 1.6px, transparent 2px),
+            radial-gradient(circle at 68% 76%, rgba(255, 243, 209, 0.28) 1.2px, transparent 1.6px),
+            radial-gradient(circle at 28% 84%, rgba(255, 243, 209, 0.24) 1.2px, transparent 1.6px);
+          animation: sparkleTwinkle 4.5s ease-in-out infinite;
+          pointer-events: none;
+        }
+        .panel-box::after {
+          content: "";
+          position: absolute;
+          top: -60%;
+          left: -120%;
+          width: 34%;
+          height: 220%;
+          background: linear-gradient(90deg, transparent, rgba(255, 247, 224, 0.16), transparent);
+          transform: rotate(22deg);
+          animation: shimmerSweep 7.5s ease-in-out infinite;
+          pointer-events: none;
+        }
+        .panel-box:hover {
+          border-color: var(--gold-light);
+          box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4), 0 0 22px rgba(255, 243, 209, 0.22);
+        }
+
+        .panel-heading {
+          position: relative;
+          min-height: 36px;
           font-family: var(--font-cormorant), serif;
           font-style: italic;
-          font-size: 1.08rem;
+          font-size: 1.8rem;
           font-weight: 700;
-          margin-top: 4px;
-          color: var(--emerald);
+          color: var(--gold-light);
+          margin-bottom: 9px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          white-space: nowrap;
+          text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        }
+
+        .panel-body-scroll {
+          position: relative;
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          gap: 7px;
+          height: 196px;
+          max-height: 196px;
+          overflow-y: auto;
+          padding-right: 4px;
+        }
+        .panel-body-scroll::-webkit-scrollbar { width: 5px; }
+        .panel-body-scroll::-webkit-scrollbar-thumb {
+          background: rgba(255, 243, 209, 0.45);
+          border-radius: 999px;
         }
 
         .channel-settings-grid {
           display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 12px;
-          margin-bottom: 14px;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+          margin-bottom: 8px;
         }
 
         .channel-toggle-box {
-          padding: 12px 14px;
-          border-radius: 14px;
-          background: rgba(10, 26, 22, 0.5);
-          border: 1px solid rgba(230, 202, 148, 0.45);
+          padding: 8px 15px;
+          border-radius: 999px;
+          background: linear-gradient(90deg, #173a32 0%, #2a5f51 75%, #8a8361 100%);
+          color: var(--gold-light);
+          border: 1px solid rgba(255, 243, 209, 0.58);
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
-          font-size: 0.8rem;
-        }
-
-        .alert-dispatch-card {
-          padding: 12px 14px;
-          border-radius: 15px;
-          background: rgba(249, 247, 242, 0.08);
-          border: 1px solid rgba(230, 202, 148, 0.45);
-          display: flex;
-          flex-direction: column;
           gap: 8px;
+          font-size: 1.02rem;
+          font-weight: 600;
+          cursor: pointer;
         }
 
-        .two-col-main {
-          display: grid;
-          grid-template-columns: 445px 1fr;
-          gap: 20px;
-          align-items: stretch;
-        }
-
-        .col-stack {
+        .alert-dispatch-card,
+        .user-box,
+        .log-compact-row {
+          min-height: 44px;
+          padding: 8px 15px;
+          border-radius: 999px;
+          background: linear-gradient(90deg, #14322a 0%, #204c40 68%, #5b6852 100%);
+          color: var(--gold-light);
+          border: 1px solid rgba(255, 243, 209, 0.55);
+          box-shadow: 0 5px 14px rgba(0, 0, 0, 0.24);
           display: flex;
-          flex-direction: column;
-          gap: 16px;
-          height: 100%;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          font-size: 1.04rem;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .alert-dispatch-card:hover,
+        .user-box:hover,
+        .log-compact-row:hover {
+          border-color: var(--gold-light);
+          box-shadow: 0 7px 18px rgba(255, 243, 209, 0.22);
         }
 
-        .panel-box {
-          --gx: 50%;
-          --gy: 50%;
-          position: relative;
-          overflow: hidden;
-          border-radius: 25px;
-          padding: 20px 22px;
-          background: linear-gradient(155deg, var(--emerald) 0%, var(--emerald-dark) 100%);
-          color: var(--champagne-bg);
-          border: 1.5px solid #ffe8b0;
-          box-shadow:
-            0 20px 44px rgba(70, 46, 12, 0.4),
-            0 0 26px rgba(230, 202, 148, 0.22);
-          transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-            box-shadow 0.3s ease;
-          will-change: transform;
-        }
-
-        .panel-box.fill-grow {
+        .alert-dispatch-info {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          min-width: 0;
           flex: 1;
+          overflow: hidden;
+        }
+        .alert-dispatch-title,
+        .card-title-strong { color: var(--gold-light); font-weight: 700; white-space: nowrap; }
+        .alert-dispatch-msg { color: var(--champagne); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .alert-dispatch-time,
+        .log-compact-time { color: var(--gold-soft); font-weight: 700; font-size: 0.94rem; white-space: nowrap; flex-shrink: 0; }
+        .alert-dispatch-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+        .inquiry-admin-card,
+        .booking-card {
+          padding: 10px 15px;
+          border-radius: 20px;
+          background:
+            radial-gradient(circle at 95% 15%, rgba(255, 243, 209, 0.16), transparent 24%),
+            linear-gradient(125deg, #14322a 0%, #1f4a3e 68%, #475a49 100%);
+          color: var(--champagne);
+          border: 1.2px solid rgba(255, 243, 209, 0.56);
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
           display: flex;
           flex-direction: column;
-          justify-content: space-between;
+          gap: 6px;
+          font-size: 1.05rem;
+          line-height: 1.4;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .inquiry-admin-card:hover,
+        .booking-card:hover {
+          border-color: var(--gold-light);
+          box-shadow: 0 10px 22px rgba(255, 243, 209, 0.2);
         }
 
-        .panel-heading {
-          font-family: var(--font-cormorant), serif;
-          font-style: italic;
-          font-size: 1.85rem;
-          font-weight: 700;
-          color: var(--gold-soft);
-          margin-bottom: 12px;
+        .card-inline-top {
           display: flex;
           align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
           gap: 8px;
-          text-shadow: 0 2px 12px rgba(230, 202, 148, 0.35);
         }
-
-        .inquiry-admin-card {
-          padding: 13px 14px;
-          border-radius: 16px;
-          background: rgba(249, 247, 242, 0.08);
-          border: 1px solid rgba(230, 202, 148, 0.48);
+        .card-inline-meta {
           display: flex;
-          flex-direction: column;
-          gap: 7px;
-          transition: transform 0.22s ease, border-color 0.22s ease;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 6px;
+          color: var(--champagne);
+          font-weight: 600;
+          min-width: 0;
         }
 
-        .inquiry-admin-card:hover {
-          transform: translateX(3px);
-          border-color: #fff3d6;
+        .log-compact-main {
+          min-width: 0;
+          flex: 1;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
+        .log-compact-main b { color: var(--gold-light); }
 
-        .owner-reply-row {
-          display: flex;
-          gap: 8px;
-          margin-top: 4px;
-        }
-
+        .owner-reply-row { display: flex; gap: 6px; margin-top: 2px; }
         .owner-reply-input {
           flex: 1;
-          padding: 7px 11px;
-          border-radius: 11px;
-          border: 1px solid rgba(230, 202, 148, 0.55);
-          background: rgba(10, 26, 22, 0.72);
-          color: #fff8e7;
-          font-size: 0.8rem;
+          min-width: 0;
+          padding: 7px 14px;
+          border-radius: 999px;
+          border: 1.2px solid rgba(255, 243, 209, 0.58);
+          background: rgba(17, 42, 36, 0.92);
+          color: var(--gold-light);
+          font-size: 1.02rem;
           outline: none;
-        }
-
-        .owner-reply-input:focus {
-          border-color: #fff2d4;
-          box-shadow: 0 0 0 2px rgba(230, 202, 148, 0.28);
-        }
-
-        .log-list {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-
-        .log-card {
-          padding: 12px 14px;
-          border-radius: 15px;
-          background: rgba(249, 247, 242, 0.08);
-          border: 1px solid rgba(230, 202, 148, 0.45);
-          transition: transform 0.22s ease, border-color 0.22s ease;
-        }
-
-        .log-card:hover {
-          transform: translateX(4px);
-          border-color: #fff2d4;
         }
 
         .log-badge {
-          display: inline-block;
-          font-size: 0.7rem;
-          font-weight: 700;
-          padding: 2px 9px;
-          border-radius: 999px;
-          margin-bottom: 5px;
-        }
-
-        .badge-register {
-          background: rgba(134, 239, 172, 0.2);
-          color: #bbf7d0;
-          border: 1px solid rgba(134, 239, 172, 0.45);
-        }
-
-        .badge-confirm {
-          background: rgba(110, 231, 183, 0.22);
-          color: #a7f3d0;
-          border: 1px solid rgba(110, 231, 183, 0.5);
-        }
-
-        .badge-booking {
-          background: rgba(230, 202, 148, 0.22);
-          color: #fff3d6;
-          border: 1px solid rgba(230, 202, 148, 0.5);
-        }
-
-        .badge-reschedule {
-          background: rgba(147, 197, 253, 0.2);
-          color: #dbeafe;
-          border: 1px solid rgba(147, 197, 253, 0.45);
-        }
-
-        .badge-cancel {
-          background: rgba(252, 165, 165, 0.2);
-          color: #fecaca;
-          border: 1px solid rgba(252, 165, 165, 0.45);
-        }
-
-        .badge-reminder {
-          background: rgba(253, 224, 71, 0.22);
-          color: #fef08a;
-          border: 1px solid rgba(253, 224, 71, 0.5);
-        }
-
-        .filter-row {
-          display: flex;
-          gap: 7px;
-          flex-wrap: wrap;
-        }
-
-        .filter-pill {
-          border: 1px solid rgba(230, 202, 148, 0.48);
-          background: rgba(249, 247, 242, 0.07);
-          color: var(--champagne-bg);
-          border-radius: 999px;
-          padding: 6px 13px;
-          font-family: var(--font-cormorant), serif;
-          font-style: italic;
-          font-size: 0.98rem;
-          font-weight: 700;
-          cursor: pointer;
-          transition: all 0.22s ease;
-        }
-
-        .filter-pill.active,
-        .filter-pill:hover {
-          transform: translateY(-1px) scale(1.03);
-          background: linear-gradient(135deg, #fff5d6, var(--gold-soft));
-          color: var(--emerald-dark);
-          border-color: #ffffff;
-        }
-
-        .search-box {
-          position: relative;
-          margin: 12px 0;
-        }
-
-        .search-input {
-          width: 100%;
-          padding: 9px 12px 9px 36px;
-          border-radius: 12px;
-          border: 1.5px solid rgba(230, 202, 148, 0.62);
-          background: var(--champagne-bg);
-          color: var(--emerald-dark);
-          font-size: 0.84rem;
-          font-weight: 600;
-          outline: none;
-        }
-
-        .booking-card {
-          padding: 14px 16px;
-          border-radius: 16px;
-          background: rgba(249, 247, 242, 0.08);
-          border: 1px solid rgba(230, 202, 148, 0.48);
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          transition: transform 0.22s ease, border-color 0.22s ease;
-        }
-
-        .booking-card:hover {
-          transform: translateY(-2px);
-          border-color: #fff3d6;
-        }
-
-        .student-card-box {
-          margin-top: 4px;
-          padding: 10px 12px;
-          border-radius: 13px;
-          background: rgba(10, 26, 22, 0.48);
-          border: 1px solid rgba(230, 202, 148, 0.42);
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          flex-wrap: wrap;
-        }
-
-        .action-mini-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          padding: 5px 11px;
-          border-radius: 999px;
-          border: 1px solid rgba(230, 202, 148, 0.6);
-          background: rgba(249, 247, 242, 0.12);
-          color: #fff5dc;
-          font-size: 0.75rem;
-          font-weight: 700;
-          cursor: pointer;
-          text-decoration: none;
-          transition: all 0.22s ease;
-        }
-
-        .action-mini-btn:hover {
-          transform: scale(1.05);
-          background: linear-gradient(135deg, #fff5d6, var(--gold-soft));
-          color: var(--emerald-dark);
-        }
-
-        .action-mini-btn.danger {
-          border-color: rgba(252, 165, 165, 0.6);
-          color: #fecaca;
-        }
-
-        .action-mini-btn.danger:hover {
-          background: #ef4444;
-          color: #ffffff;
-        }
-
-        .gold-action-btn {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 7px;
-          padding: 10px 22px;
+          min-width: 96px;
+          font-size: 0.9rem;
+          font-weight: 700;
+          padding: 2px 10px;
           border-radius: 999px;
-          border: 1.5px solid #fff5d6;
-          background: linear-gradient(135deg, #fff4d6 0%, var(--gold-soft) 50%, var(--gold) 100%);
-          color: var(--emerald-dark);
-          font-size: 0.85rem;
+          border: 1px solid rgba(255, 243, 209, 0.5);
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+        .badge-register { background: rgba(255, 243, 209, 0.22); color: var(--gold-light); }
+        .badge-confirm { background: rgba(52, 168, 122, 0.36); color: #d6fff0; }
+        .badge-booking { background: rgba(234, 212, 155, 0.25); color: var(--gold-light); }
+        .badge-reschedule { background: rgba(120, 156, 134, 0.35); color: #f2fff7; }
+        .badge-cancel { background: rgba(185, 28, 28, 0.52); color: #ffe0e0; }
+        .badge-reminder { background: rgba(255, 243, 209, 0.18); color: var(--gold-light); }
+
+        .filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
+        .filter-pill {
+          min-width: 96px;
+          text-align: center;
+          border: 1.2px solid rgba(255, 243, 209, 0.52);
+          background: rgba(255, 243, 209, 0.12);
+          color: var(--gold-light);
+          border-radius: 999px;
+          padding: 5px 13px;
+          font-size: 0.96rem;
           font-weight: 700;
           cursor: pointer;
-          box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3), 0 0 20px rgba(230, 202, 148, 0.45);
-          transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+          white-space: nowrap;
+          transition: background 0.2s ease, color 0.2s ease;
+        }
+        .filter-pill.active, .filter-pill:hover {
+          background: linear-gradient(135deg, var(--gold-light), var(--gold-soft));
+          color: var(--emerald-deep);
         }
 
-        .gold-action-btn:hover {
-          transform: translateY(-3px) scale(1.04);
-          box-shadow: 0 14px 30px rgba(0, 0, 0, 0.36), 0 0 28px rgba(255, 240, 199, 0.85);
+        .search-box { position: relative; margin: 8px 0 10px; }
+        .search-input {
+          width: 100%;
+          padding: 9px 16px 9px 40px;
+          border-radius: 999px;
+          border: 1.2px solid rgba(255, 243, 209, 0.6);
+          background: rgba(17, 42, 36, 0.92);
+          color: var(--gold-light);
+          font-size: 1.05rem;
+          outline: none;
         }
 
+        .student-card-box,
         .edit-inline-bar {
+          padding: 8px 14px;
+          border-radius: 999px;
+          background: rgba(255, 243, 209, 0.12);
+          border: 1px solid rgba(255, 243, 209, 0.48);
           display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
           align-items: center;
-          padding: 10px;
-          border-radius: 12px;
-          background: rgba(10, 26, 22, 0.58);
-          border: 1px solid rgba(230, 202, 148, 0.45);
+          justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
+          font-size: 1rem;
         }
+
+        .action-mini-btn {
+          position: relative;
+          overflow: hidden;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 5px;
+          min-width: 82px;
+          padding: 5px 12px;
+          border-radius: 999px;
+          border: 1px solid rgba(255, 243, 209, 0.65);
+          background: linear-gradient(135deg, rgba(255, 243, 209, 0.24), rgba(234, 212, 155, 0.2));
+          color: var(--gold-light);
+          font-size: 0.95rem;
+          font-weight: 700;
+          cursor: pointer;
+          text-decoration: none;
+          white-space: nowrap;
+          flex-shrink: 0;
+          transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .action-mini-btn:hover {
+          background: linear-gradient(135deg, var(--gold-light), var(--gold-soft));
+          color: var(--emerald-deep);
+          box-shadow: 0 4px 12px rgba(255, 243, 209, 0.35);
+        }
+        .action-mini-btn.danger {
+          background: rgba(153, 27, 27, 0.58);
+          border-color: rgba(254, 202, 202, 0.6);
+          color: #ffe2e2;
+        }
+        .action-mini-btn.danger:hover { background: #dc2626; color: #fff; }
+
+        .gold-action-btn {
+          position: relative;
+          overflow: hidden;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          min-width: 108px;
+          padding: 8px 16px;
+          border-radius: 999px;
+          border: 1.2px solid #ffffff;
+          background: linear-gradient(135deg, var(--gold-light), var(--gold-soft));
+          color: var(--emerald-deep);
+          font-size: 1.02rem;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+          flex-shrink: 0;
+          box-shadow: 0 4px 16px rgba(255, 243, 209, 0.28);
+          transition: box-shadow 0.2s ease;
+        }
+        .gold-action-btn::after {
+          content: "";
+          position: absolute;
+          top: -40%;
+          left: -120%;
+          width: 45%;
+          height: 180%;
+          background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+          transform: rotate(22deg);
+          animation: shimmerSweep 4.6s ease-in-out infinite;
+          pointer-events: none;
+        }
+        .gold-action-btn:hover { box-shadow: 0 8px 22px rgba(255, 243, 209, 0.48); }
 
         .edit-inline-input {
-          padding: 6px 10px;
-          border-radius: 9px;
-          border: 1px solid var(--gold-soft);
-          background: var(--champagne-bg);
-          color: var(--emerald-dark);
-          font-size: 0.8rem;
-          font-weight: 600;
-        }
-
-        .users-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 9px;
-        }
-
-        .user-box {
-          padding: 10px 12px;
-          border-radius: 13px;
-          background: rgba(10, 26, 22, 0.45);
-          border: 1px solid rgba(230, 202, 148, 0.4);
-          font-size: 0.79rem;
+          padding: 6px 12px;
+          border-radius: 999px;
+          border: 1px solid rgba(255, 243, 209, 0.6);
+          background: rgba(17, 42, 36, 0.92);
+          color: var(--gold-light);
+          font-size: 1rem;
         }
 
         .minimal-footer {
           position: relative;
           z-index: 1;
-          background: var(--emerald-dark);
+          border-top: 1.5px solid rgba(255, 243, 209, 0.4);
+          background: var(--emerald-deep);
           color: var(--sand-gold);
-          padding: 18px 4%;
+          padding: 14px 4%;
           display: flex;
           align-items: center;
           justify-content: space-between;
           flex-wrap: wrap;
-          gap: 12px;
-          font-size: 0.85rem;
-          border-top: 1.5px solid rgba(230, 202, 148, 0.6);
+          gap: 10px;
+          font-size: 1.04rem;
         }
-
-        .footer-links {
-          display: flex;
-          gap: 20px;
-        }
-
-        .footer-links a {
-          color: var(--gold-soft);
-          text-decoration: none;
-          font-weight: 600;
-        }
-
-        @keyframes grandRise {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes goldShimmerWave {
-          0%, 100% { background-position: 0% center; }
-          50% { background-position: 100% center; }
-        }
-
-        @keyframes shimmerSweep {
-          0%, 55% { left: -120%; }
-          100% { left: 170%; }
-        }
+        .footer-links { display: flex; gap: 16px; }
+        .footer-links a { color: var(--champagne); text-decoration: none; font-weight: 600; }
+        .footer-links a:hover { color: var(--gold-light); }
 
         @media (max-width: 1180px) {
           .atelier-pill-nav { display: none; }
@@ -2517,40 +2672,34 @@ export function AdminPage() {
             left: 0;
             width: 100%;
             background: var(--emerald);
-            padding: 20px 6%;
+            padding: 14px 6%;
+            border-bottom: 1.5px solid rgba(255, 243, 209, 0.45);
           }
-          .atelier-pill-nav.open ul {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 10px;
-          }
+          .atelier-pill-nav.open ul { flex-direction: column; align-items: flex-start; gap: 6px; }
           .burger-btn { display: inline-block; }
-          .two-col-main { grid-template-columns: 1fr; }
-          .stats-row { grid-template-columns: repeat(2, 1fr); }
+          .uniform-grid-2 { grid-template-columns: 1fr; }
+          .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
 
         @media (max-width: 640px) {
-          .stats-row,
-          .users-grid,
-          .channel-settings-grid {
-            grid-template-columns: 1fr;
+          .stats-row, .channel-settings-grid { grid-template-columns: 1fr; }
+          .alert-dispatch-card, .user-box, .log-compact-row, .student-card-box, .edit-inline-bar {
+            border-radius: 18px;
           }
         }
       `}</style>
 
-      <div className="burst-layer" aria-hidden="true">
+      <div className="click-burst-overlay" aria-hidden="true">
         {bursts.map((b) => (
           <React.Fragment key={b.id}>
-            <span
-              className="burst-ring"
-              style={{ left: `${b.x}px`, top: `${b.y}px` }}
-            />
-            <span className="burst-star b1" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
-            <span className="burst-star b2" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
-            <span className="burst-star b3" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
-            <span className="burst-star b4" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
-            <span className="burst-star b5" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
-            <span className="burst-star b6" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
+            <span className="burst-ring" style={{ left: `${b.x}px`, top: `${b.y}px` }} />
+            <span className="burst-ring outer" style={{ left: `${b.x}px`, top: `${b.y}px` }} />
+            <span className="burst-spark s1" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
+            <span className="burst-spark s2" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
+            <span className="burst-spark s3" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
+            <span className="burst-spark s4" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✦</span>
+            <span className="burst-spark s5" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✧</span>
+            <span className="burst-spark s6" style={{ left: `${b.x}px`, top: `${b.y}px` }}>✧</span>
           </React.Fragment>
         ))}
       </div>
@@ -2566,10 +2715,10 @@ export function AdminPage() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className={`atelier-pill-link ${item.tone}`}
+                  className="atelier-pill-link"
                   onClick={() => setMenuOpen(false)}
                 >
-                  <span>{item.label}</span>
+                  {item.label}
                 </Link>
               </li>
             ))}
@@ -2582,21 +2731,17 @@ export function AdminPage() {
               type="button"
               className="lang-trigger"
               onClick={() => setLangOpen((prev) => !prev)}
-              aria-label="Dil seçimi"
             >
               <span>{lang.toUpperCase()}</span>
               <span>▾</span>
             </button>
-
             {langOpen && (
-              <div className="lang-menu" role="menu">
+              <div className="lang-menu">
                 {LANG_OPTIONS.map((opt) => (
                   <button
                     key={opt.code}
                     type="button"
-                    className={`lang-option ${
-                      lang === opt.code ? "selected" : ""
-                    }`}
+                    className={`lang-option ${lang === opt.code ? "selected" : ""}`}
                     onClick={() => changeLang(opt.code)}
                   >
                     {opt.label}
@@ -2614,7 +2759,7 @@ export function AdminPage() {
             type="button"
             className="burger-btn"
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Menyu"
+            aria-label={t.menuLabel}
           >
             ☰
           </button>
@@ -2622,157 +2767,104 @@ export function AdminPage() {
       </header>
 
       <main className="admin-stage">
-        <div className="bg-stars-layer" aria-hidden="true">
-          {BG_FOUR_POINT_STARS.map((star) => (
-            <div
-              key={star.id}
-              className="bg-four-point-star"
-              style={
-                {
-                  top: star.top,
-                  left: star.left,
-                  "--star-delay": star.delay,
-                  "--star-dur": star.duration,
-                  "--star-rot": `${star.rotate}deg`,
-                } as React.CSSProperties
-              }
-            >
-              <FourPointSparkleStar size={star.size} variant={star.variant} />
-            </div>
-          ))}
-        </div>
+        <div className="ambient-orb one" aria-hidden="true" />
+        <div className="ambient-orb two" aria-hidden="true" />
+        {SPARKLE_DOTS.map((dot, idx) => (
+          <span
+            key={idx}
+            className="sparkle-star"
+            aria-hidden="true"
+            style={{
+              top: dot.top,
+              left: dot.left,
+              width: `${dot.size}px`,
+              height: `${dot.size}px`,
+              animationDelay: dot.delay,
+            }}
+          />
+        ))}
 
         {!isUnlocked ? (
           <section className="lock-gate-wrap">
             <div className="lock-halo-badge">
-              <Lock size={32} />
+              <Lock size={25} />
             </div>
-
-            <h1 className="ornate-script-title" style={{ fontSize: "2.8rem" }}>
-              ✦ Şəxsi Admin Girişi ✧
-            </h1>
-
-            <p className="ornate-italic-sub" style={{ marginBottom: 18 }}>
-              Bu bölmə yalnız sayt sahibinin şəxsi nəzarəti üçündür.
-              İstifadəçilər şifrəsiz daxil ola bilməzlər.
+            <h1 className="ornate-script-title">{t.lockTitle}</h1>
+            <p className="ornate-italic-sub" style={{ marginBottom: 12 }}>
+              {t.lockSub}
             </p>
-
-            <form
-              onSubmit={handleUnlockSubmit}
-              style={{ display: "flex", flexDirection: "column", gap: 12 }}
-            >
+            <form onSubmit={handleUnlockSubmit} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <input
                 type="password"
                 className="search-input"
-                style={{ paddingLeft: 16, textAlign: "center" }}
+                style={{ paddingLeft: 14, textAlign: "center" }}
                 value={passInput}
                 onChange={(e) => setPassInput(e.target.value)}
-                placeholder="İdarəçi şifrəsini daxil edin..."
+                placeholder={t.passPlaceholder}
                 required
               />
-
               {lockError && (
-                <div
-                  style={{
-                    padding: "9px 12px",
-                    borderRadius: 12,
-                    background: "rgba(239, 68, 68, 0.2)",
-                    border: "1px solid rgba(252, 165, 165, 0.6)",
-                    color: "#fecaca",
-                    fontSize: "0.8rem",
-                    fontWeight: 600,
-                  }}
-                >
+                <div style={{ color: "#ffb4b4", fontSize: "1rem", fontWeight: 700 }}>
                   {lockError}
                 </div>
               )}
-
               <button type="submit" className="gold-action-btn">
-                <Unlock size={16} />
-                <span>Paneli Aç</span>
+                <Unlock size={17} />
+                <span>{t.unlockBtn}</span>
               </button>
             </form>
           </section>
         ) : (
           <div className="admin-wrap">
-            <section
-              className="ornate-banner"
-              style={getCardTiltStyle("banner")}
-              onMouseMove={(e) => handleCardMove("banner", e)}
-              onMouseLeave={() => handleCardLeave("banner")}
-            >
+            <section className="ornate-banner">
               <div>
-                <h1 className="ornate-script-title">✦ {t.pageTitle} ✧</h1>
+                <h1 className="ornate-script-title">{t.pageTitle}</h1>
                 <p className="ornate-italic-sub">{t.pageSub}</p>
               </div>
 
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 10,
-                  alignItems: "center",
-                }}
-              >
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <span
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: 7,
-                    padding: "8px 15px",
+                    gap: 6,
+                    minWidth: 96,
+                    justifyContent: "center",
+                    padding: "6px 13px",
                     borderRadius: 999,
-                    background: "rgba(230, 202, 148, 0.16)",
-                    border: "1px solid rgba(230, 202, 148, 0.6)",
-                    color: "#fff3d6",
-                    fontSize: "0.8rem",
+                    background: "rgba(17, 42, 36, 0.58)",
+                    border: "1px solid rgba(255, 243, 209, 0.55)",
+                    color: "var(--gold-light)",
+                    fontSize: "0.98rem",
                     fontWeight: 700,
+                    whiteSpace: "nowrap",
                   }}
                 >
-                  <ShieldCheck size={15} /> Şəxsi Rejim Aktivdir
+                  <span className="live-dot" />
+                  <ShieldCheck size={15} /> {t.activeBadge}
                 </span>
-
-                <button
-                  type="button"
-                  onClick={handleLockPanel}
-                  className="gold-action-btn"
-                  style={{ padding: "8px 16px", fontSize: "0.8rem" }}
-                >
-                  <Lock size={14} /> Kilidlə
+                <button type="button" onClick={handleLockPanel} className="gold-action-btn">
+                  <Lock size={15} /> {t.lockBtn}
                 </button>
               </div>
             </section>
 
             <div className="notification-strip">
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <BellRing size={18} style={{ flexShrink: 0 }} />
-                <span>{alertBanner}</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1 }}>
+                <BellRing size={18} color="#fff3d1" style={{ flexShrink: 0 }} />
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {alertBanner}
+                </span>
               </div>
-
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  className="action-mini-btn"
-                  style={{
-                    background: "var(--emerald)",
-                    color: "#fff5dc",
-                    borderColor: "var(--emerald-dark)",
-                  }}
-                  onClick={handleTestAllChannels}
-                >
-                  <Radio size={13} /> Kanalları Yoxla
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", flexShrink: 0 }}>
+                <button type="button" className="action-mini-btn" onClick={handleTestAllChannels}>
+                  <Radio size={14} /> {t.checkChannels}
                 </button>
-                <button
-                  type="button"
-                  className="action-mini-btn"
-                  style={{
-                    background: "var(--emerald)",
-                    color: "#fff5dc",
-                    borderColor: "var(--emerald-dark)",
-                  }}
-                  onClick={run24hCheckNow}
-                >
-                  <Clock size={13} /> 24 Saatı İndi Yoxla (
-                  {upcoming24hBookings.length})
+                <button type="button" className="action-mini-btn" onClick={run24hCheckNow}>
+                  <Clock size={14} /> {t.hours24} ({upcoming24hBookings.length})
+                </button>
+                <button type="button" className="action-mini-btn" onClick={() => setShowAlerts((prev) => !prev)}>
+                  {showAlerts ? t.hideBtn : `${t.alertsBtn} (${alertQueue.length})`}
                 </button>
               </div>
             </div>
@@ -2780,232 +2872,434 @@ export function AdminPage() {
             <section className="stats-row">
               <div className="stat-tile">
                 <div className="stat-big">{stats.registeredUsers}</div>
-                <div className="stat-label">✦ Qeydiyyatdan Keçənlər</div>
+                <div className="stat-label">{t.statsUsers}</div>
               </div>
               <div className="stat-tile">
                 <div className="stat-big">{stats.totalBookings}</div>
-                <div className="stat-label">✧ Ümumi Rezervasiya</div>
+                <div className="stat-label">{t.statsBookings}</div>
               </div>
               <div className="stat-tile">
                 <div className="stat-big">{stats.pendingInquiries}</div>
-                <div className="stat-label">✦ Cavab Gözləyən Sorğu</div>
+                <div className="stat-label">{t.statsPending}</div>
               </div>
               <div className="stat-tile">
                 <div className="stat-big">
-                  {stats.reviewsCount} ({stats.avgRating}★)
+                  {stats.reviewsCount} · {stats.avgRating}★
                 </div>
-                <div className="stat-label">★ Rəylər və Xal</div>
+                <div className="stat-label">{t.statsReviews}</div>
               </div>
             </section>
 
-            <section
-              className="panel-box"
-              style={getCardTiltStyle("alert-center")}
-              onMouseMove={(e) => handleCardMove("alert-center", e)}
-              onMouseLeave={() => handleCardLeave("alert-center")}
-            >
-              <h2 className="panel-heading">
-                <Radio size={21} />
-                <span>
-                  ✦ Real Xəbərdarlıq Mərkəzi: E-poçt · WhatsApp · Brauzer ✧
-                </span>
-              </h2>
-
-              <div className="channel-settings-grid">
-                <label className="channel-toggle-box">
-                  <span>
-                    <MessageCircle
-                      size={15}
-                      style={{ display: "inline", marginRight: 6 }}
+            {showAlerts && (
+              <section className="panel-box">
+                <h2 className="panel-heading">
+                  <Radio size={20} />
+                  <span>{t.channelsTitle}</span>
+                </h2>
+                <div className="channel-settings-grid">
+                  <label className="channel-toggle-box">
+                    <span>
+                      <MessageCircle size={16} style={{ display: "inline", marginRight: 6 }} />
+                      {t.autoWhatsapp}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={alertConfig.autoOpenWhatsapp}
+                      onChange={(e) => updateAlertConfigField("autoOpenWhatsapp", e.target.checked)}
                     />
-                    Yeni hadisədə WhatsApp pəncərəsini avtomatik aç
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={alertConfig.autoOpenWhatsapp}
-                    onChange={(e) =>
-                      updateAlertConfigField("autoOpenWhatsapp", e.target.checked)
-                    }
-                  />
-                </label>
-
-                <label className="channel-toggle-box">
-                  <span>
-                    <Mail
-                      size={15}
-                      style={{ display: "inline", marginRight: 6 }}
+                  </label>
+                  <label className="channel-toggle-box">
+                    <span>
+                      <Mail size={16} style={{ display: "inline", marginRight: 6 }} />
+                      {t.autoEmail}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={alertConfig.autoOpenMailto}
+                      onChange={(e) => updateAlertConfigField("autoOpenMailto", e.target.checked)}
                     />
-                    Yeni hadisədə E-poçt (`mailto`) pəncərəsini aç
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={alertConfig.autoOpenMailto}
-                    onChange={(e) =>
-                      updateAlertConfigField("autoOpenMailto", e.target.checked)
-                    }
-                  />
-                </label>
-              </div>
-
-              {alertQueue.length === 0 ? (
-                <div
-                  style={{
-                    padding: 12,
-                    borderRadius: 13,
-                    background: "rgba(249, 247, 242, 0.07)",
-                    fontSize: "0.82rem",
-                    color: "var(--sand-gold)",
-                  }}
-                >
-                  Hələ göndərilmiş bildiriş qeydi yoxdur. &ldquo;Kanalları Yoxla&rdquo;
-                  düyməsini basaraq və ya saytda yeni sorğu/rezervasiya/qeydiyyat
-                  edərək E-poçt, WhatsApp və Brauzer bildirişlərini yoxlaya
-                  bilərsən.
+                  </label>
                 </div>
-              ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 8,
-                    maxHeight: "260px",
-                    overflowY: "auto",
-                  }}
-                >
-                  {alertQueue.slice(0, 8).map((al) => (
-                    <div key={al.id} className="alert-dispatch-card">
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 8,
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <strong style={{ fontSize: "0.84rem", color: "#fff5dc" }}>
-                          {al.title}
-                        </strong>
-                        <span
-                          style={{
-                            fontSize: "0.72rem",
-                            color: "var(--sand-gold)",
-                          }}
-                        >
-                          {al.createdAt} · Brauzer: {al.channels.browser}
-                        </span>
-                      </div>
 
-                      <div
-                        style={{
-                          fontSize: "0.8rem",
-                          color: "var(--champagne-bg)",
-                        }}
-                      >
-                        {al.message}
-                      </div>
-
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: 7,
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <a href={al.mailtoUrl} className="action-mini-btn">
-                          <Mail size={12} /> E-poçt ({OWNER_EMAIL})
-                        </a>
-                        <a
-                          href={al.whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="action-mini-btn"
-                        >
-                          <ExternalLink size={12} /> WhatsApp
-                        </a>
-                        <button
-                          type="button"
-                          className="action-mini-btn"
-                          onClick={() =>
-                            handleCopyAlertText(
-                              `${al.title}\n${al.message}\n${al.createdAt}`
-                            )
-                          }
-                        >
-                          <Copy size={12} /> Mətni Kopyala
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-
-            <section
-              className="panel-box"
-              style={getCardTiltStyle("reminder")}
-              onMouseMove={(e) => handleCardMove("reminder", e)}
-              onMouseLeave={() => handleCardLeave("reminder")}
-            >
-              <h2 className="panel-heading">
-                <BellRing size={21} />
-                <span>✦ 24 Saat Əvvəlki Rezervasiya Xatırlatması ✧</span>
-              </h2>
-
-              {upcoming24hBookings.length === 0 ? (
-                <div
-                  style={{
-                    padding: 13,
-                    borderRadius: 14,
-                    background: "rgba(249, 247, 242, 0.07)",
-                    fontSize: "0.83rem",
-                    color: "var(--sand-gold)",
-                  }}
-                >
-                  Hazırda başlama vaxtına 24 saatdan az qalmış aktiv rezervasiya
-                  yoxdur. Rezervasiya tarixi və saatı yaxın 24 saat aralığına
-                  düşdükdə burada avtomatik görünəcək.
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-                  {upcoming24hBookings.map((bk) => {
-                    const firstG = bk.guestsDetails?.[0];
-                    return (
-                      <div
-                        key={`rem-${bk.id}`}
-                        className="booking-card"
-                        style={{
-                          flexDirection: "row",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <div style={{ fontSize: "0.84rem" }}>
-                          <b style={{ color: "#fff5dc" }}>
-                            {bk.branch} · {firstG?.serviceName || "Seans"}
-                          </b>{" "}
-                          <span style={{ color: "var(--gold-soft)" }}>
-                            — Tarix: {firstG?.date} · Saat: {firstG?.timeSlot} ·
-                            Bildiriş: {formatChannelLabel(bk.reminderChannel)}
-                          </span>
+                {alertQueue.length === 0 ? (
+                  <p style={{ color: "var(--gold-soft)", fontSize: "1rem" }}>{t.noAlerts}</p>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {alertQueue.slice(0, 6).map((al) => (
+                      <div key={al.id} className="alert-dispatch-card">
+                        <div className="alert-dispatch-info">
+                          <strong className="alert-dispatch-title">{al.title}</strong>
+                          <span style={{ color: "var(--gold-soft)" }}>·</span>
+                          <span className="alert-dispatch-msg">{al.message}</span>
                         </div>
-
-                        {bk.reminder24hSent ? (
-                          <span
-                            className="log-badge badge-confirm"
-                            style={{ marginBottom: 0 }}
-                          >
-                            ✓ Xatırlatma Göndərilib
-                          </span>
-                        ) : (
+                        <div className="alert-dispatch-actions">
+                          <span className="alert-dispatch-time">{al.createdAt}</span>
+                          <a href={al.mailtoUrl} className="action-mini-btn">
+                            <Mail size={13} /> {t.emailBtn}
+                          </a>
+                          <a href={al.whatsappUrl} target="_blank" rel="noopener noreferrer" className="action-mini-btn">
+                            <ExternalLink size={13} /> {t.whatsappBtn}
+                          </a>
                           <button
                             type="button"
                             className="action-mini-btn"
-                            onClick={() => sendReminderForBooking(bk.id)}
+                            onClick={() => handleCopyAlertText(`${al.title}\n${al.message}`)}
                           >
-                            <Send size={13} /> Xatırlatmanı Göndər
+                            <Copy size={13} /> {t.copyBtn}
                           </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {upcoming24hBookings.length > 0 && (
+              <section className="panel-box">
+                <h2 className="panel-heading">
+                  <BellRing size={20} />
+                  <span>{t.remindersTitle}</span>
+                </h2>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {upcoming24hBookings.map((bk) => {
+                    const firstG = bk.guestsDetails?.[0];
+                    return (
+                      <div key={`rem-${bk.id}`} className="alert-dispatch-card">
+                        <div className="alert-dispatch-info">
+                          <b className="alert-dispatch-title">{bk.branch}</b>
+                          <span className="alert-dispatch-msg">· {firstG?.serviceName || t.sessionFallback}</span>
+                          <span className="alert-dispatch-time">
+                            · {firstG?.date} {firstG?.timeSlot} · {formatChannelLabel(bk.reminderChannel, lang)}
+                          </span>
+                        </div>
+                        <div className="alert-dispatch-actions">
+                          {bk.reminder24hSent ? (
+                            <span className="log-badge badge-confirm">{t.sentBadge}</span>
+                          ) : (
+                            <button type="button" className="action-mini-btn" onClick={() => sendReminderForBooking(bk.id)}>
+                              <Send size={13} /> {t.sendBtn}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            <div className="uniform-grid-2">
+              <section className="panel-box">
+                <h2 className="panel-heading">
+                  <MessageSquareReply size={20} />
+                  <span>{t.inquiriesTitle}</span>
+                </h2>
+                {inquiries.length === 0 ? (
+                  <div className="panel-body-scroll">
+                    <p style={{ color: "var(--gold-soft)", fontSize: "1rem" }}>{t.noInquiries}</p>
+                  </div>
+                ) : (
+                  <div className="panel-body-scroll">
+                    {inquiries.map((inq) => {
+                      const isAnswered = inq.status === "answered";
+                      return (
+                        <div key={inq.id} className="inquiry-admin-card">
+                          <div className="card-inline-top">
+                            <div className="card-inline-meta">
+                              <strong className="card-title-strong">{inq.name}</strong>
+                              <span>· {inq.branch}</span>
+                              <span>· {inq.phone}</span>
+                            </div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                              <span className="alert-dispatch-time">{inq.time}</span>
+                              <span className={`log-badge ${isAnswered ? "badge-confirm" : "badge-reminder"}`}>
+                                {isAnswered ? t.answeredBadge : t.pendingBadge}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="card-inline-top">
+                            <p style={{ flex: 1 }}>{inq.note}</p>
+                            {inq.ownerReply && (
+                              <span className="card-title-strong">
+                                <b>{t.replyLabel}:</b> {inq.ownerReply}
+                              </span>
+                            )}
+                          </div>
+                          <div className="owner-reply-row">
+                            <input
+                              type="text"
+                              className="owner-reply-input"
+                              placeholder={t.replyPlaceholder}
+                              value={replyDrafts[inq.id] || ""}
+                              onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [inq.id]: e.target.value }))}
+                            />
+                            <button type="button" className="action-mini-btn" onClick={() => handleOwnerReply(inq.id)}>
+                              <Send size={13} /> {t.replyBtn}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              <section className="panel-box">
+                <h2 className="panel-heading">
+                  <Star size={20} />
+                  <span>{t.reviewsTitle}</span>
+                </h2>
+                {reviews.length === 0 ? (
+                  <div className="panel-body-scroll">
+                    <p style={{ color: "var(--gold-soft)", fontSize: "1rem" }}>{t.noReviews}</p>
+                  </div>
+                ) : (
+                  <div className="panel-body-scroll">
+                    {reviews.map((rev) => (
+                      <div key={rev.id} className="inquiry-admin-card">
+                        <div className="card-inline-top">
+                          <div className="card-inline-meta">
+                            <strong className="card-title-strong">{rev.clientName}</strong>
+                            <span>· {rev.branchName}</span>
+                            <span className="log-badge badge-booking">{rev.rating}/5 ★</span>
+                          </div>
+                          <div style={{ display: "flex", gap: 5 }}>
+                            {rev.status !== "read" && (
+                              <button type="button" className="action-mini-btn" onClick={() => handleMarkReviewRead(rev.id)}>
+                                <Check size={13} /> {t.readBtn}
+                              </button>
+                            )}
+                            <button type="button" className="action-mini-btn danger" onClick={() => handleDeleteReview(rev.id)}>
+                              <Trash2 size={13} /> {t.deleteBtn}
+                            </button>
+                          </div>
+                        </div>
+                        <p>{rev.message}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="panel-box">
+                <h2 className="panel-heading">
+                  <Users size={20} />
+                  <span>{t.usersTitle}</span>
+                </h2>
+                {users.length === 0 ? (
+                  <div className="panel-body-scroll">
+                    <p style={{ color: "var(--gold-soft)", fontSize: "1rem" }}>{t.noUsers}</p>
+                  </div>
+                ) : (
+                  <div className="panel-body-scroll">
+                    {users.map((u) => (
+                      <div key={u.id || u.email} className="user-box">
+                        <div className="card-inline-meta">
+                          <strong className="card-title-strong">{u.firstName} {u.lastName}</strong>
+                          <span>· {u.email}</span>
+                        </div>
+                        {u.birthDate && (
+                          <span className="alert-dispatch-time">
+                            {u.birthDate} {isBirthdayMonthDay(u.birthDate) ? `· ${t.birthdayTag}` : ""}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="panel-box">
+                <h2 className="panel-heading">
+                  <Activity size={20} />
+                  <span>{t.logsTitle}</span>
+                </h2>
+                {logs.length === 0 ? (
+                  <div className="panel-body-scroll">
+                    <p style={{ color: "var(--gold-soft)", fontSize: "1rem" }}>{t.noLogs}</p>
+                  </div>
+                ) : (
+                  <div className="panel-body-scroll">
+                    {logs.slice(0, 10).map((item) => (
+                      <div key={item.id} className="log-compact-row" title={`${item.title} — ${item.detail}`}>
+                        <div className="log-compact-main">
+                          <b>{item.title}</b> · {item.detail}
+                        </div>
+                        <span className="log-compact-time">{item.timestamp}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+
+            <section className="panel-box">
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                <h2 className="panel-heading" style={{ marginBottom: 0 }}>
+                  <CalendarDays size={20} />
+                  <span>{t.bookingsTitle}</span>
+                </h2>
+                <div className="filter-row">
+                  {filterTabs.map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      className={`filter-pill ${filterTab === tab.key ? "active" : ""}`}
+                      onClick={() => setFilterTab(tab.key)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="search-box">
+                <Search size={17} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--gold-light)" }} />
+                <input
+                  type="text"
+                  className="search-input"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder={t.searchPlaceholder}
+                />
+              </div>
+
+              {filteredBookings.length === 0 ? (
+                <div style={{ padding: 12, borderRadius: 999, background: "rgba(255, 243, 209, 0.14)", border: "1px solid rgba(255, 243, 209, 0.5)", color: "var(--gold-light)", display: "flex", alignItems: "center", gap: 8, fontSize: "1.02rem" }}>
+                  <Sparkles size={18} />
+                  <span>{t.noBookings}</span>
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {filteredBookings.map((bk) => {
+                    const currentStatus = bk.status || "Aktiv";
+                    const isEditing = editingId === bk.id;
+                    const hasStudentPhoto = Boolean(bk.studentCardImage || bk.studentDocName);
+                    const studentBadge = formatStudentStatusBadge(bk.studentCardStatus, lang);
+                    const hasBirthdayDiscount = (bk.discountsApplied || []).some(
+                      (d) =>
+                        d.toLowerCase().includes("ad günü") ||
+                        d.toLowerCase().includes("doğum") ||
+                        d.toLowerCase().includes("birthday")
+                    );
+
+                    return (
+                      <div key={bk.id} className="booking-card">
+                        <div className="card-inline-top">
+                          <div className="card-inline-meta" style={{ fontWeight: 700, color: "var(--gold-light)" }}>
+                            <span>
+                              <MapPin size={15} style={{ display: "inline", marginRight: 4 }} />
+                              {bk.branch}
+                            </span>
+                            <span>· {bk.guestsCount} {t.guestsSuffix}</span>
+                            <span>· <b>{bk.finalPrice} AZN</b></span>
+                            {bk.customerName ? <span>· {bk.customerName}</span> : null}
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                            <span
+                              className={`log-badge ${
+                                currentStatus === "Ləğv Edildi"
+                                  ? "badge-cancel"
+                                  : currentStatus === "Vaxt Dəyişdirildi"
+                                  ? "badge-reschedule"
+                                  : currentStatus === "Təsdiqləndi"
+                                  ? "badge-confirm"
+                                  : "badge-booking"
+                              }`}
+                            >
+                              {formatStatusLabel(currentStatus, lang)}
+                            </span>
+                            {currentStatus !== "Ləğv Edildi" && (
+                              <>
+                                {currentStatus !== "Təsdiqləndi" && (
+                                  <button type="button" className="action-mini-btn" onClick={() => confirmBooking(bk.id)}>
+                                    <CheckCircle2 size={13} /> {t.confirmBtn}
+                                  </button>
+                                )}
+                                <button type="button" className="action-mini-btn" onClick={() => startEditingBooking(bk)}>
+                                  <Edit3 size={13} /> {t.rescheduleBtn}
+                                </button>
+                                <button type="button" className="action-mini-btn danger" onClick={() => cancelBooking(bk.id)}>
+                                  <XCircle size={13} /> {t.cancelBtn}
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                          {(bk.guestsDetails || []).map((gd) => (
+                            <div key={`${bk.id}-${gd.guestNumber}`}>
+                              • <b style={{ color: "var(--gold-light)" }}>{gd.serviceName}</b> — {gd.specialistName}{" "}
+                              <span className="alert-dispatch-time">
+                                ({gd.date} · <Clock size={13} style={{ display: "inline" }} /> {gd.timeSlot})
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+
+                        {hasBirthdayDiscount && (
+                          <div className="student-card-box">
+                            <div>
+                              <Cake size={15} style={{ display: "inline", marginRight: 5 }} />
+                              <b>{t.birthdayDiscountTitle}</b> ·{" "}
+                              {bk.birthdayDiscountConfirmed ? t.confirmedState : t.pendingState}
+                            </div>
+                            {!bk.birthdayDiscountConfirmed && (
+                              <button type="button" className="action-mini-btn" onClick={() => handleConfirmBirthdayDiscount(bk.id)}>
+                                <Check size={13} /> {t.confirmBtn}
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        {hasStudentPhoto && (
+                          <div className="student-card-box">
+                            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                              {bk.studentCardImage && (
+                                <img
+                                  src={bk.studentCardImage}
+                                  alt={bk.studentDocName || t.studentCardFallback}
+                                  style={{ width: 66, height: 42, borderRadius: 12, objectFit: "cover" }}
+                                />
+                              )}
+                              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                                <span style={{ fontWeight: 700, color: "var(--gold-light)" }}>
+                                  <GraduationCap size={15} style={{ display: "inline", marginRight: 4 }} />
+                                  {bk.studentDocName || t.studentCardFallback}
+                                </span>
+                                <span className={`log-badge ${studentBadge.className}`}>
+                                  {studentBadge.label}
+                                </span>
+                              </div>
+                            </div>
+                            <div style={{ display: "flex", gap: 5 }}>
+                              {bk.studentCardStatus !== "verified" && (
+                                <button type="button" className="action-mini-btn" onClick={() => reviewStudentCard(bk.id, "verified")}>
+                                  <Check size={13} /> {t.confirmBtn}
+                                </button>
+                              )}
+                              {bk.studentCardStatus !== "rejected" && (
+                                <button type="button" className="action-mini-btn danger" onClick={() => reviewStudentCard(bk.id, "rejected")}>
+                                  <XCircle size={13} /> {t.rejectBtn}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {isEditing && (
+                          <div className="edit-inline-bar">
+                            <input type="date" className="edit-inline-input" value={editDate} onChange={(e) => setEditDate(e.target.value)} />
+                            <input type="text" className="edit-inline-input" value={editTime} onChange={(e) => setEditTime(e.target.value)} placeholder="15:30" />
+                            <button type="button" className="action-mini-btn" onClick={() => saveReschedule(bk.id)}>
+                              <Check size={13} /> {t.saveBtn}
+                            </button>
+                            <button type="button" className="action-mini-btn danger" onClick={() => setEditingId(null)}>
+                              {t.closeBtn}
+                            </button>
+                          </div>
                         )}
                       </div>
                     );
@@ -3013,886 +3307,6 @@ export function AdminPage() {
                 </div>
               )}
             </section>
-
-            <div className="two-col-main">
-              <div className="col-stack">
-                <section
-                  className="panel-box"
-                  style={getCardTiltStyle("inquiries")}
-                  onMouseMove={(e) => handleCardMove("inquiries", e)}
-                  onMouseLeave={() => handleCardLeave("inquiries")}
-                >
-                  <h2 className="panel-heading">
-                    <MessageSquareReply size={21} />
-                    <span>✦ Gələn Sorğular & Cavab ✧</span>
-                  </h2>
-
-                  {inquiries.length === 0 ? (
-                    <div
-                      style={{
-                        padding: 13,
-                        borderRadius: 14,
-                        background: "rgba(249, 247, 242, 0.07)",
-                        fontSize: "0.82rem",
-                        color: "var(--sand-gold)",
-                      }}
-                    >
-                      Əlaqə səhifəsindən göndərilən sorğular burada toplanır və
-                      buradan cavablandırıla bilər.
-                    </div>
-                  ) : (
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 10,
-                        maxHeight: "390px",
-                        overflowY: "auto",
-                      }}
-                    >
-                      {inquiries.map((inq) => {
-                        const isAnswered = inq.status === "answered";
-                        const waReplyText = `Salam ${inq.name}, Rosēa salon sorğunuz üzrə cavabımız: ${
-                          replyDrafts[inq.id] || inq.ownerReply || ""
-                        }`;
-
-                        return (
-                          <div key={inq.id} className="inquiry-admin-card">
-                            <div
-                              style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                gap: 8,
-                                flexWrap: "wrap",
-                              }}
-                            >
-                              <strong
-                                style={{ fontSize: "0.86rem", color: "#fff5dc" }}
-                              >
-                                {inq.name} · {inq.branch}
-                              </strong>
-                              <span
-                                className={`log-badge ${
-                                  isAnswered ? "badge-confirm" : "badge-reminder"
-                                }`}
-                                style={{ marginBottom: 0 }}
-                              >
-                                {isAnswered ? "Cavablandırıldı" : "Gözləyir"}
-                              </span>
-                            </div>
-
-                            <div
-                              style={{
-                                fontSize: "0.75rem",
-                                color: "var(--gold-soft)",
-                              }}
-                            >
-                              {inq.phone} · {inq.channel} · {inq.time}
-                            </div>
-
-                            <p
-                              style={{
-                                fontSize: "0.82rem",
-                                color: "var(--champagne-bg)",
-                                lineHeight: 1.45,
-                              }}
-                            >
-                              {inq.note}
-                            </p>
-
-                            {inq.ownerReply && (
-                              <div
-                                style={{
-                                  padding: "7px 10px",
-                                  borderRadius: 10,
-                                  background: "rgba(230, 202, 148, 0.14)",
-                                  borderLeft: "2.5px solid var(--gold-soft)",
-                                  fontSize: "0.78rem",
-                                  color: "#fff4d8",
-                                }}
-                              >
-                                <b>Sahib Cavabı:</b> {inq.ownerReply}
-                              </div>
-                            )}
-
-                            <div className="owner-reply-row">
-                              <input
-                                type="text"
-                                className="owner-reply-input"
-                                placeholder="Cavabınızı yazın..."
-                                value={replyDrafts[inq.id] || ""}
-                                onChange={(e) =>
-                                  setReplyDrafts((prev) => ({
-                                    ...prev,
-                                    [inq.id]: e.target.value,
-                                  }))
-                                }
-                              />
-                              <button
-                                type="button"
-                                className="action-mini-btn"
-                                onClick={() => handleOwnerReply(inq.id)}
-                              >
-                                <Send size={12} /> Cavabla
-                              </button>
-                            </div>
-
-                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                              <a
-                                href={`https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent(
-                                  waReplyText
-                                )}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="action-mini-btn"
-                              >
-                                WhatsApp ilə Göndər
-                              </a>
-                              <a
-                                href={`mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(
-                                  `Rosēa Cavab · ${inq.name}`
-                                )}&body=${encodeURIComponent(waReplyText)}`}
-                                className="action-mini-btn"
-                              >
-                                E-poçt ilə Göndər
-                              </a>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
-
-                <section
-                  className="panel-box"
-                  style={getCardTiltStyle("reviews")}
-                  onMouseMove={(e) => handleCardMove("reviews", e)}
-                  onMouseLeave={() => handleCardLeave("reviews")}
-                >
-                  <h2 className="panel-heading">
-                    <Star size={21} />
-                    <span>✦ Müştəri Rəyləri & Xallar ✧</span>
-                  </h2>
-
-                  {reviews.length === 0 ? (
-                    <div
-                      style={{
-                        padding: 13,
-                        borderRadius: 14,
-                        background: "rgba(249, 247, 242, 0.07)",
-                        fontSize: "0.82rem",
-                        color: "var(--sand-gold)",
-                      }}
-                    >
-                      Hələ müştəri rəyi və ya xalı daxil olmayıb. Saytdakı + Rəy
-                      düyməsindən göndərilən rəylər burada görünəcək.
-                    </div>
-                  ) : (
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 9,
-                        maxHeight: "340px",
-                        overflowY: "auto",
-                      }}
-                    >
-                      {reviews.map((rev) => (
-                        <div key={rev.id} className="inquiry-admin-card">
-                          <div
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              gap: 8,
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            <strong
-                              style={{ fontSize: "0.85rem", color: "#fff5dc" }}
-                            >
-                              {rev.clientName} · {rev.branchName}
-                            </strong>
-                            <span
-                              className="log-badge badge-booking"
-                              style={{ marginBottom: 0 }}
-                            >
-                              {"★".repeat(Math.max(1, Math.min(5, rev.rating)))} (
-                              {rev.rating}/5)
-                            </span>
-                          </div>
-
-                          <div
-                            style={{
-                              fontSize: "0.73rem",
-                              color: "var(--gold-soft)",
-                            }}
-                          >
-                            Səhifə: {rev.sourceLabel || rev.sourcePage || "Sayt"} ·{" "}
-                            {rev.status === "read" ? "Oxunub" : "Yeni"}
-                          </div>
-
-                          <p
-                            style={{
-                              fontSize: "0.81rem",
-                              color: "var(--champagne-bg)",
-                              lineHeight: 1.4,
-                            }}
-                          >
-                            {rev.message}
-                          </p>
-
-                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                            {rev.status !== "read" && (
-                              <button
-                                type="button"
-                                className="action-mini-btn"
-                                onClick={() => handleMarkReviewRead(rev.id)}
-                              >
-                                <Check size={12} /> Oxundu Et
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className="action-mini-btn danger"
-                              onClick={() => handleDeleteReview(rev.id)}
-                            >
-                              <Trash2 size={12} /> Sil
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
-
-                <section
-                  className="panel-box"
-                  style={getCardTiltStyle("logs")}
-                  onMouseMove={(e) => handleCardMove("logs", e)}
-                  onMouseLeave={() => handleCardLeave("logs")}
-                >
-                  <h2 className="panel-heading">
-                    <Activity size={21} />
-                    <span>✦ Son Hərəkətlər Jurnalı ✧</span>
-                  </h2>
-
-                  {logs.length === 0 ? (
-                    <div
-                      style={{
-                        padding: 14,
-                        borderRadius: 14,
-                        background: "rgba(249, 247, 242, 0.07)",
-                        fontSize: "0.83rem",
-                        color: "var(--sand-gold)",
-                      }}
-                    >
-                      Hələ qeydə alınmış istifadəçi hərəkəti yoxdur. Saytda
-                      qeydiyyat, sorğu, rəy, rezervasiya, vaxt dəyişmə və ya ləğv
-                      etmə olanda burada görünəcək.
-                    </div>
-                  ) : (
-                    <div className="log-list">
-                      {logs.slice(0, 6).map((item) => {
-                        const badgeClass =
-                          item.type === "register"
-                            ? "badge-register"
-                            : item.type === "confirm" || item.type === "reply"
-                            ? "badge-confirm"
-                            : item.type === "reschedule"
-                            ? "badge-reschedule"
-                            : item.type === "cancel"
-                            ? "badge-cancel"
-                            : item.type === "reminder"
-                            ? "badge-reminder"
-                            : "badge-booking";
-
-                        const badgeText =
-                          item.type === "register"
-                            ? "Qeydiyyat"
-                            : item.type === "reply"
-                            ? "Cavab Yazıldı"
-                            : item.type === "inquiry"
-                            ? "Yeni Sorğu"
-                            : item.type === "review"
-                            ? "Yeni Rəy/Xal"
-                            : item.type === "student_card"
-                            ? "Tələbə Kartı"
-                            : item.type === "birthday"
-                            ? "Ad Günü"
-                            : item.type === "confirm"
-                            ? "Təsdiqləndi"
-                            : item.type === "reschedule"
-                            ? "Vaxt Dəyişikliyi"
-                            : item.type === "cancel"
-                            ? "Ləğv Edildi"
-                            : item.type === "reminder"
-                            ? "24 Saat Xatırlatma"
-                            : "Yeni Rezervasiya";
-
-                        return (
-                          <div key={item.id} className="log-card">
-                            <div
-                              style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                                gap: 8,
-                              }}
-                            >
-                              <span className={`log-badge ${badgeClass}`}>
-                                {badgeText}
-                              </span>
-                              <span
-                                style={{
-                                  fontSize: "0.72rem",
-                                  color: "var(--sand-gold)",
-                                }}
-                              >
-                                {item.timestamp}
-                              </span>
-                            </div>
-                            <div
-                              style={{
-                                fontWeight: 700,
-                                fontSize: "0.86rem",
-                                color: "#fff5dc",
-                              }}
-                            >
-                              {item.title}
-                            </div>
-                            <div
-                              style={{
-                                fontSize: "0.78rem",
-                                color: "var(--sand-gold)",
-                                marginTop: 2,
-                              }}
-                            >
-                              {item.detail}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </section>
-
-                <section
-                  className="panel-box fill-grow"
-                  style={getCardTiltStyle("users")}
-                  onMouseMove={(e) => handleCardMove("users", e)}
-                  onMouseLeave={() => handleCardLeave("users")}
-                >
-                  <div>
-                    <h2 className="panel-heading">
-                      <Users size={21} />
-                      <span>✦ Qeydiyyatdan Keçmiş İstifadəçilər ✧</span>
-                    </h2>
-
-                    {users.length === 0 ? (
-                      <div
-                        style={{
-                          fontSize: "0.83rem",
-                          color: "var(--sand-gold)",
-                        }}
-                      >
-                        Sistemdə hələ əlavə qeydiyyatlı istifadəçi görünmür.
-                      </div>
-                    ) : (
-                      <div className="users-grid">
-                        {users.map((u) => {
-                          const isBdayToday = isBirthdayMonthDay(u.birthDate);
-                          return (
-                            <div key={u.id || u.email} className="user-box">
-                              <div style={{ fontWeight: 700, color: "#fff4d8" }}>
-                                ✦ {u.firstName} {u.lastName}
-                              </div>
-                              <div
-                                style={{
-                                  color: "var(--sand-gold)",
-                                  marginTop: 2,
-                                }}
-                              >
-                                {u.email}
-                              </div>
-                              {u.phone && (
-                                <div
-                                  style={{
-                                    color: "var(--gold-soft)",
-                                    marginTop: 2,
-                                  }}
-                                >
-                                  {u.phone}
-                                </div>
-                              )}
-                              {u.birthDate && (
-                                <div
-                                  style={{
-                                    color: "var(--sand-gold)",
-                                    marginTop: 2,
-                                  }}
-                                >
-                                  Doğum: {u.birthDate}{" "}
-                                  {isBdayToday ? "· 🎂 Ad günü (-10%)" : ""}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </section>
-              </div>
-
-              <div className="col-stack">
-                <section
-                  className="panel-box fill-grow"
-                  style={getCardTiltStyle("bookings")}
-                  onMouseMove={(e) => handleCardMove("bookings", e)}
-                  onMouseLeave={() => handleCardLeave("bookings")}
-                >
-                  <div>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        flexWrap: "wrap",
-                        gap: 10,
-                      }}
-                    >
-                      <h2 className="panel-heading" style={{ marginBottom: 0 }}>
-                        <CalendarDays size={21} />
-                        <span>✦ Rezervasiyalar və Tarix İdarəsi ✧</span>
-                      </h2>
-
-                      <div className="filter-row">
-                        {(
-                          [
-                            "ALL",
-                            "Aktiv",
-                            "Təsdiqləndi",
-                            "Vaxt Dəyişdirildi",
-                            "Ləğv Edildi",
-                          ] as const
-                        ).map((tab) => (
-                          <button
-                            key={tab}
-                            type="button"
-                            className={`filter-pill ${
-                              filterTab === tab ? "active" : ""
-                            }`}
-                            onClick={() => setFilterTab(tab)}
-                          >
-                            {tab === "ALL" ? "Hamısı" : tab}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="search-box">
-                      <Search
-                        size={15}
-                        style={{
-                          position: "absolute",
-                          left: 12,
-                          top: "50%",
-                          transform: "translateY(-50%)",
-                          color: "var(--gold)",
-                        }}
-                      />
-                      <input
-                        type="text"
-                        className="search-input"
-                        value={searchText}
-                        onChange={(e) => setSearchText(e.target.value)}
-                        placeholder="Filial, müştəri, xidmət, usta və ya tarix üzrə axtar..."
-                      />
-                    </div>
-
-                    {filteredBookings.length === 0 ? (
-                      <div
-                        style={{
-                          padding: 18,
-                          borderRadius: 16,
-                          background: "rgba(249, 247, 242, 0.07)",
-                          color: "var(--sand-gold)",
-                          fontSize: "0.85rem",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 10,
-                        }}
-                      >
-                        <Sparkles size={18} color="#e6ca94" />
-                        <span>
-                          Bu filtrə uyğun rezervasiya tapılmadı. Qonaqlar
-                          rezervasiya etdikcə seçilən tarix və saatlar burada
-                          görünəcək.
-                        </span>
-                      </div>
-                    ) : (
-                      <div
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: 11,
-                        }}
-                      >
-                        {filteredBookings.map((bk) => {
-                          const currentStatus = bk.status || "Aktiv";
-                          const isEditing = editingId === bk.id;
-                          const hasStudentPhoto = Boolean(
-                            bk.studentCardImage || bk.studentDocName
-                          );
-                          const studentBadge = formatStudentStatusBadge(
-                            bk.studentCardStatus
-                          );
-                          const hasBirthdayDiscount = (
-                            bk.discountsApplied || []
-                          ).some(
-                            (d) =>
-                              d.toLowerCase().includes("ad günü") ||
-                              d.toLowerCase().includes("doğum") ||
-                              d.toLowerCase().includes("birthday")
-                          );
-
-                          return (
-                            <div key={bk.id} className="booking-card">
-                              <div
-                                style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "center",
-                                  flexWrap: "wrap",
-                                  gap: 8,
-                                }}
-                              >
-                                <div
-                                  style={{
-                                    fontWeight: 700,
-                                    fontSize: "0.9rem",
-                                    color: "#fff4d8",
-                                  }}
-                                >
-                                  ✦{" "}
-                                  <MapPin
-                                    size={14}
-                                    style={{
-                                      display: "inline",
-                                      marginRight: 4,
-                                    }}
-                                  />
-                                  {bk.branch} · {bk.guestsCount} nəfər ·{" "}
-                                  <b>{bk.finalPrice} AZN</b>{" "}
-                                  {bk.customerName ? (
-                                    <span
-                                      style={{
-                                        fontSize: "0.78rem",
-                                        color: "#fff8e7",
-                                      }}
-                                    >
-                                      · {bk.customerName}
-                                    </span>
-                                  ) : null}
-                                  <span
-                                    style={{
-                                      fontSize: "0.78rem",
-                                      color: "var(--gold-soft)",
-                                    }}
-                                  >
-                                    · Bildiriş:{" "}
-                                    {formatChannelLabel(bk.reminderChannel)}
-                                  </span>
-                                </div>
-
-                                <div
-                                  style={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: 7,
-                                    flexWrap: "wrap",
-                                  }}
-                                >
-                                  <span
-                                    className={`log-badge ${
-                                      currentStatus === "Ləğv Edildi"
-                                        ? "badge-cancel"
-                                        : currentStatus === "Vaxt Dəyişdirildi"
-                                        ? "badge-reschedule"
-                                        : currentStatus === "Təsdiqləndi"
-                                        ? "badge-confirm"
-                                        : "badge-booking"
-                                    }`}
-                                    style={{ marginBottom: 0 }}
-                                  >
-                                    {currentStatus}
-                                  </span>
-
-                                  {currentStatus !== "Ləğv Edildi" && (
-                                    <>
-                                      {currentStatus !== "Təsdiqləndi" && (
-                                        <button
-                                          type="button"
-                                          className="action-mini-btn"
-                                          onClick={() => confirmBooking(bk.id)}
-                                        >
-                                          <CheckCircle2 size={13} /> Təsdiqlə
-                                        </button>
-                                      )}
-
-                                      <button
-                                        type="button"
-                                        className="action-mini-btn"
-                                        onClick={() => startEditingBooking(bk)}
-                                      >
-                                        <Edit3 size={13} /> Vaxtı Dəyiş
-                                      </button>
-
-                                      <button
-                                        type="button"
-                                        className="action-mini-btn danger"
-                                        onClick={() => cancelBooking(bk.id)}
-                                      >
-                                        <XCircle size={13} /> Ləğv Et
-                                      </button>
-                                    </>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div
-                                style={{
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  gap: 4,
-                                  fontSize: "0.82rem",
-                                  color: "var(--champagne-bg)",
-                                }}
-                              >
-                                {bk.guestsDetails.map((gd) => (
-                                  <div key={`${bk.id}-${gd.guestNumber}`}>
-                                    - <b>{gd.serviceName}</b> —{" "}
-                                    {gd.specialistName} ·{" "}
-                                    <span
-                                      style={{
-                                        color: "var(--gold-soft)",
-                                        fontWeight: 600,
-                                      }}
-                                    >
-                                      Tarix: {gd.date} ·{" "}
-                                      <Clock
-                                        size={12}
-                                        style={{ display: "inline" }}
-                                      />{" "}
-                                      Saat: {gd.timeSlot}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-
-                              {hasBirthdayDiscount && (
-                                <div className="student-card-box">
-                                  <div style={{ fontSize: "0.78rem" }}>
-                                    <b style={{ color: "#fff5dc" }}>
-                                      <Cake
-                                        size={14}
-                                        style={{
-                                          display: "inline",
-                                          marginRight: 5,
-                                        }}
-                                      />
-                                      Ad Günü Endirimi (-10%) Tətbiq Edilib
-                                    </b>
-                                    <div
-                                      style={{
-                                        color: "var(--sand-gold)",
-                                        marginTop: 2,
-                                      }}
-                                    >
-                                      Status:{" "}
-                                      {bk.birthdayDiscountConfirmed
-                                        ? "Təsdiqləndi"
-                                        : "Təsdiq gözləyir"}
-                                    </div>
-                                  </div>
-                                  {!bk.birthdayDiscountConfirmed && (
-                                    <button
-                                      type="button"
-                                      className="action-mini-btn"
-                                      onClick={() =>
-                                        handleConfirmBirthdayDiscount(bk.id)
-                                      }
-                                    >
-                                      <Check size={13} /> Ad Gününü Təsdiqlə
-                                    </button>
-                                  )}
-                                </div>
-                              )}
-
-                              {hasStudentPhoto && (
-                                <div className="student-card-box">
-                                  <div
-                                    style={{
-                                      display: "flex",
-                                      alignItems: "center",
-                                      gap: 10,
-                                    }}
-                                  >
-                                    {bk.studentCardImage && (
-                                      <img
-                                        src={bk.studentCardImage}
-                                        alt={
-                                          bk.studentDocName || "Tələbə kartı"
-                                        }
-                                        style={{
-                                          width: 86,
-                                          height: 54,
-                                          borderRadius: 8,
-                                          objectFit: "cover",
-                                          border: "1px solid var(--gold-soft)",
-                                        }}
-                                      />
-                                    )}
-                                    <div style={{ fontSize: "0.78rem" }}>
-                                      <div
-                                        style={{
-                                          fontWeight: 700,
-                                          color: "#fff5dc",
-                                        }}
-                                      >
-                                        <GraduationCap
-                                          size={14}
-                                          style={{
-                                            display: "inline",
-                                            marginRight: 5,
-                                          }}
-                                        />
-                                        {bk.studentDocName ||
-                                          "Tələbə kartı şəkli"}
-                                      </div>
-                                      <span
-                                        className={`log-badge ${studentBadge.className}`}
-                                        style={{ marginTop: 4, marginBottom: 0 }}
-                                      >
-                                        {studentBadge.label}
-                                      </span>
-                                      {bk.studentCardNote && (
-                                        <div
-                                          style={{
-                                            fontSize: "0.72rem",
-                                            color: "var(--sand-gold)",
-                                            marginTop: 2,
-                                          }}
-                                        >
-                                          {bk.studentCardNote}
-                                        </div>
-                                      )}
-                                    </div>
-                                  </div>
-
-                                  <div
-                                    style={{
-                                      display: "flex",
-                                      gap: 7,
-                                      flexWrap: "wrap",
-                                    }}
-                                  >
-                                    {bk.studentCardStatus !== "verified" && (
-                                      <button
-                                        type="button"
-                                        className="action-mini-btn"
-                                        onClick={() =>
-                                          reviewStudentCard(bk.id, "verified")
-                                        }
-                                      >
-                                        <Check size={13} /> Kartı Təsdiqlə
-                                      </button>
-                                    )}
-                                    {bk.studentCardStatus !== "rejected" && (
-                                      <button
-                                        type="button"
-                                        className="action-mini-btn danger"
-                                        onClick={() =>
-                                          reviewStudentCard(bk.id, "rejected")
-                                        }
-                                      >
-                                        <XCircle size={13} /> Rədd Et
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-
-                              {isEditing && (
-                                <div className="edit-inline-bar">
-                                  <input
-                                    type="date"
-                                    className="edit-inline-input"
-                                    value={editDate}
-                                    onChange={(e) => setEditDate(e.target.value)}
-                                  />
-                                  <input
-                                    type="text"
-                                    className="edit-inline-input"
-                                    value={editTime}
-                                    onChange={(e) => setEditTime(e.target.value)}
-                                    placeholder="Məs: 15:30"
-                                  />
-                                  <button
-                                    type="button"
-                                    className="action-mini-btn"
-                                    onClick={() => saveReschedule(bk.id)}
-                                  >
-                                    <Check size={13} /> Təsdiqlə
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="action-mini-btn danger"
-                                    onClick={() => setEditingId(null)}
-                                  >
-                                    Bağla
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </section>
-
-                <section
-                  className="panel-box"
-                  style={getCardTiltStyle("owner-note")}
-                  onMouseMove={(e) => handleCardMove("owner-note", e)}
-                  onMouseLeave={() => handleCardLeave("owner-note")}
-                >
-                  <h2
-                    className="panel-heading"
-                    style={{ fontSize: "1.6rem", marginBottom: 6 }}
-                  >
-                    <Database size={19} />
-                    <span>✦ Şəxsi İdarəçi Nəzarəti ✧</span>
-                  </h2>
-                  <p
-                    style={{
-                      fontSize: "0.84rem",
-                      color: "var(--sand-gold)",
-                      lineHeight: 1.55,
-                    }}
-                  >
-                    Bütün sorğular, rəylər/xallar, qeydiyyatlar, tələbə kartı
-                    şəkilləri, ad günü endirimləri, 24 saatlıq xatırlatmalar və
-                    Brauzer + E-poçt + WhatsApp bildiriş axınları birbaşa
-                    idarəçi nəzarətində saxlanılır.
-                  </p>
-                </section>
-              </div>
-            </div>
           </div>
         )}
       </main>
@@ -3900,27 +3314,9 @@ export function AdminPage() {
       <footer className="minimal-footer">
         <div>{t.footer}</div>
         <div className="footer-links">
-          <a
-            href="https://instagram.com"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Instagram
-          </a>
-          <a
-            href="https://facebook.com"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Facebook
-          </a>
-          <a
-            href="https://wa.me/994504102201"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            WhatsApp
-          </a>
+          <a href="https://instagram.com" target="_blank" rel="noopener noreferrer">Instagram</a>
+          <a href="https://facebook.com" target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a href={`https://wa.me/${OWNER_WHATSAPP}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
         </div>
       </footer>
     </div>

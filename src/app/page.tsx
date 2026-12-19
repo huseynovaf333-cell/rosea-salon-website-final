@@ -241,6 +241,7 @@ export default function HomePage() {
           background-color: var(--emerald);
           color: var(--champagne);
           font-family: var(--font-jakarta), sans-serif;
+          font-size: 17px;
           overflow-x: hidden;
         }
 
@@ -283,7 +284,7 @@ export default function HomePage() {
         .click-spark {
           position: absolute;
           color: var(--gold-soft);
-          font-size: 0.9rem;
+          font-size: 1.05rem;
           line-height: 1;
           margin: -7px 0 0 -7px;
           text-shadow: 0 0 12px rgba(255, 240, 196, 0.95);
@@ -317,7 +318,7 @@ export default function HomePage() {
 
         .brand-mark {
           font-family: var(--font-great-vibes), cursive;
-          font-size: 2.35rem;
+          font-size: 2.7rem;
           color: var(--champagne);
           text-decoration: none;
           line-height: 1;
@@ -367,10 +368,10 @@ export default function HomePage() {
           gap: 6px;
           text-decoration: none;
           font-family: var(--font-cormorant), serif;
-          font-size: 1.08rem;
+          font-size: 1.22rem;
           font-weight: 700;
           letter-spacing: 0.3px;
-          padding: 6px 14px;
+          padding: 7px 15px;
           border-radius: 999px;
           white-space: nowrap;
           overflow: hidden;
@@ -454,7 +455,7 @@ export default function HomePage() {
         }
 
         .active-sparkle-dot {
-          font-size: 0.72rem;
+          font-size: 0.82rem;
           line-height: 1;
           color: var(--emerald);
           text-shadow: 0 0 8px rgba(255, 248, 225, 0.9);
@@ -503,9 +504,9 @@ export default function HomePage() {
           color: var(--gold-soft);
           font-family: var(--font-jakarta), sans-serif;
           font-weight: 700;
-          font-size: 0.78rem;
+          font-size: 0.9rem;
           letter-spacing: 0.8px;
-          padding: 6px 12px;
+          padding: 7px 14px;
           cursor: pointer;
           box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
             0 4px 12px rgba(0, 0, 0, 0.2);
@@ -525,7 +526,7 @@ export default function HomePage() {
         }
 
         .lang-caret {
-          font-size: 0.7rem;
+          font-size: 0.8rem;
           color: var(--gold);
           display: inline-block;
           transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -539,7 +540,7 @@ export default function HomePage() {
           position: absolute;
           top: calc(100% + 8px);
           right: 0;
-          min-width: 78px;
+          min-width: 84px;
           background: rgba(17, 42, 36, 0.98);
           backdrop-filter: blur(16px);
           border: 1px solid rgba(230, 202, 148, 0.45);
@@ -560,9 +561,9 @@ export default function HomePage() {
           color: var(--champagne);
           font-family: var(--font-jakarta), sans-serif;
           font-weight: 600;
-          font-size: 0.78rem;
+          font-size: 0.9rem;
           letter-spacing: 0.6px;
-          padding: 6px 10px;
+          padding: 7px 11px;
           border-radius: 9px;
           text-align: center;
           cursor: pointer;
@@ -587,12 +588,12 @@ export default function HomePage() {
 
         .admin-shield-link {
           text-decoration: none;
-          font-size: 0.8rem;
+          font-size: 0.92rem;
           font-weight: 700;
           color: var(--gold-soft);
           background: rgba(17, 42, 36, 0.9);
           border: 1px solid rgba(230, 202, 148, 0.55);
-          padding: 6px 12px;
+          padding: 7px 14px;
           border-radius: 999px;
           white-space: nowrap;
           transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -613,11 +614,11 @@ export default function HomePage() {
           position: relative;
           overflow: hidden;
           text-decoration: none;
-          font-size: 0.84rem;
+          font-size: 0.96rem;
           font-weight: 700;
           color: var(--emerald);
           background: linear-gradient(135deg, #f3e2bc, var(--gold-soft));
-          padding: 6px 14px;
+          padding: 7px 16px;
           border-radius: 999px;
           white-space: nowrap;
           box-shadow: 0 4px 14px rgba(198, 164, 103, 0.28);
@@ -659,8 +660,8 @@ export default function HomePage() {
           background: var(--emerald-dark);
           border: 1px solid rgba(198, 164, 103, 0.5);
           border-radius: 8px;
-          padding: 4px 10px;
-          font-size: 1.2rem;
+          padding: 5px 11px;
+          font-size: 1.35rem;
           color: var(--gold-soft);
           cursor: pointer;
           transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -702,13 +703,13 @@ export default function HomePage() {
         .hero-inner {
           position: relative;
           z-index: 2;
-          max-width: 960px;
+          max-width: 1000px;
           animation: softRise 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         .hero-kicker {
           font-family: var(--font-jakarta), sans-serif;
-          font-size: 0.82rem;
+          font-size: 0.95rem;
           font-weight: 700;
           letter-spacing: 3.5px;
           text-transform: uppercase;
@@ -720,7 +721,7 @@ export default function HomePage() {
           position: relative;
           display: inline-block;
           font-family: var(--font-great-vibes), cursive;
-          font-size: clamp(3.3rem, 6.8vw, 5.8rem);
+          font-size: clamp(3.8rem, 7.6vw, 6.6rem);
           font-weight: 400;
           line-height: 1.15;
           padding: 0 28px 14px;
@@ -761,7 +762,7 @@ export default function HomePage() {
           font-family: var(--font-cormorant), serif;
           -webkit-text-fill-color: var(--gold-soft);
           color: var(--gold-soft);
-          font-size: 0.52em;
+          font-size: 0.54em;
           margin: 0 12px;
           display: inline-block;
           vertical-align: middle;
@@ -770,12 +771,12 @@ export default function HomePage() {
 
         .hero-lead {
           font-family: var(--font-cormorant), serif;
-          font-size: clamp(1.25rem, 2.3vw, 1.7rem);
+          font-size: clamp(1.42rem, 2.65vw, 1.98rem);
           font-style: italic;
           color: rgba(249, 247, 242, 0.94);
-          max-width: 620px;
+          max-width: 680px;
           margin: 0 auto 42px;
-          line-height: 1.45;
+          line-height: 1.48;
           animation: leadDramaticFloat 4.2s ease-in-out infinite;
         }
 
@@ -792,12 +793,12 @@ export default function HomePage() {
           display: inline-flex;
           align-items: center;
           gap: 10px;
-          padding: 16px 38px;
+          padding: 17px 40px;
           border-radius: 999px;
           background: linear-gradient(135deg, #d7b678, var(--gold), #edd29d);
           color: var(--emerald);
           font-weight: 700;
-          font-size: 0.98rem;
+          font-size: 1.1rem;
           text-decoration: none;
           overflow: hidden;
           box-shadow: 0 12px 30px rgba(198, 164, 103, 0.45);
@@ -853,14 +854,14 @@ export default function HomePage() {
           display: inline-flex;
           align-items: center;
           gap: 10px;
-          padding: 15px 36px;
+          padding: 16px 38px;
           border-radius: 999px;
           background: rgba(24, 58, 50, 0.56);
           backdrop-filter: blur(8px);
           border: 1px solid rgba(249, 247, 242, 0.65);
           color: var(--champagne);
           font-weight: 600;
-          font-size: 0.98rem;
+          font-size: 1.1rem;
           text-decoration: none;
           transition: all 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
           animation: outlineGentlePulse 4s ease-in-out infinite;
@@ -898,7 +899,7 @@ export default function HomePage() {
           justify-content: space-between;
           flex-wrap: wrap;
           gap: 12px;
-          font-size: 0.85rem;
+          font-size: 0.98rem;
           border-top: 1px solid rgba(198, 164, 103, 0.35);
         }
 

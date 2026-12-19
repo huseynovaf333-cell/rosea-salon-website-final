@@ -84,6 +84,7 @@ interface BgStarItem {
 
 const PRESELECTED_SERVICE_STORAGE_KEY = "rosea_preselected_service";
 const SELECTED_SERVICE_ID_STORAGE_KEY = "rosea_selected_service_id";
+const FAVORITE_SERVICES_STORAGE_KEY = "rosea_favorite_services";
 
 export function clearPreselectedServiceStorage() {
   if (typeof window === "undefined") return;
@@ -94,6 +95,27 @@ export function clearPreselectedServiceStorage() {
     // ignore storage errors
   }
 }
+
+const BRANCH_LABELS: Record<BranchName, Record<Lang, string>> = {
+  "Port Baku": {
+    az: "Port Baku",
+    ru: "Port Baku",
+    en: "Port Baku",
+    tr: "Port Baku",
+  },
+  Nərimanov: {
+    az: "Nərimanov",
+    ru: "Нариманов",
+    en: "Narimanov",
+    tr: "Nerimanov",
+  },
+  Gənclik: {
+    az: "Gənclik",
+    ru: "Гянджлик",
+    en: "Ganjlik",
+    tr: "Gençlik",
+  },
+};
 
 const BG_FOUR_POINT_STARS: BgStarItem[] = [
   { id: "s1", top: "14%", left: "6%", size: 30, variant: "gold", delay: "0s", duration: "3.4s", rotate: 0 },
@@ -213,12 +235,7 @@ const GROUPS: {
   {
     id: "brows",
     num: "05",
-    label: {
-      az: "Qaş & Kiprik",
-      ru: "Брови и ресницы",
-      en: "Brows & Lashes",
-      tr: "Kaş & Kirpik",
-    },
+    label: { az: "Qaş & Kiprik", ru: "Брови и ресницы", en: "Brows & Lashes", tr: "Kaş & Kirpik" },
     quote: {
       az: "“Təbii çərçivə, aydın və sakit baxış.”",
       ru: "«Естественная гармония и выразительный взгляд.»",
@@ -1088,6 +1105,7 @@ const UI: Record<
     account: string;
     coverTitle: string;
     coverSub: string;
+    coverRibbon: string;
     openBook: string;
     closeBook: string;
     pageWord: string;
@@ -1097,6 +1115,7 @@ const UI: Record<
     favorites: string;
     book: string;
     min: string;
+    currency: string;
     emptyFav: string;
     footer: string;
     atelierTag: string;
@@ -1116,6 +1135,9 @@ const UI: Record<
     messagePlaceholder: string;
     sendBtn: string;
     sentMessage: string;
+    ariaLang: string;
+    ariaMenu: string;
+    ariaClose: string;
   }
 > = {
   az: {
@@ -1131,6 +1153,7 @@ const UI: Record<
     account: "Hesabım",
     coverTitle: "Rosēa Xidmət Kataloqu",
     coverSub: "Atelye nəşri",
+    coverRibbon: "✦  ROSĒA ATELIER · ULDUZLU BƏZƏKLİ NƏŞR  ✦",
     openBook: "Kataloqu Aç",
     closeBook: "Kitabı Bağla",
     pageWord: "Vərəq",
@@ -1140,6 +1163,7 @@ const UI: Record<
     favorites: "Sevimlilərim",
     book: "Rezerv Et",
     min: "dəq",
+    currency: "AZN",
     emptyFav: "Sevimli xidmət hələ seçilməyib.",
     footer: "© 2026 Rosēa Beauty & Wellness Atelier",
     atelierTag: "ROSĒA ATELYE · PORT BAKU · NƏRİMANOV · GƏNCLİK",
@@ -1159,20 +1183,24 @@ const UI: Record<
     messagePlaceholder: "Rəyinizi yazın...",
     sendBtn: "Göndər",
     sentMessage: "Təşəkkür edirik! Rəyiniz qeydə alındı.",
+    ariaLang: "Dil seçimi",
+    ariaMenu: "Menyu",
+    ariaClose: "Bağla",
   },
   ru: {
     nav: {
-      home: "Ana Səhifə",
-      salons: "Salonlar",
-      services: "Xidmətlər",
-      specialists: "Mütəxəssislər",
-      vipGiftCard: "VIP & Hədiyyə Kartı",
-      guide: "Bələdçi",
-      contact: "Əlaqələr",
+      home: "Главная",
+      salons: "Салоны",
+      services: "Услуги",
+      specialists: "Специалисты",
+      vipGiftCard: "VIP и подарочная карта",
+      guide: "Гид",
+      contact: "Контакты",
     },
-    account: "Hesabım",
-    coverTitle: "Rosēa Xidmət Kataloqu",
+    account: "Мой аккаунт",
+    coverTitle: "Каталог услуг Rosēa",
     coverSub: "Издание ателье",
+    coverRibbon: "✦  ROSĒA ATELIER · ЗВЁЗДНОЕ ИЗДАНИЕ  ✦",
     openBook: "Открыть каталог",
     closeBook: "Закрыть книгу",
     pageWord: "Лист",
@@ -1180,11 +1208,12 @@ const UI: Record<
     dragNote: "Потяните лист мышью влево/вправо",
     lastPageCloseNote: "Последний лист — потяните правый лист влево, чтобы закрыть",
     favorites: "Избранное",
-    book: "Rezerv Et",
+    book: "Записаться",
     min: "мин",
+    currency: "AZN",
     emptyFav: "В избранном пока нет услуг.",
     footer: "© 2026 Rosēa Beauty & Wellness Atelier",
-    atelierTag: "ROSĒA ATELYE · PORT BAKU · NƏRİMANOV · GƏNCLİK",
+    atelierTag: "ROSĒA ATELYE · PORT BAKU · НАРИМАНОВ · ГЯНДЖЛИК",
     durationLabel: "Длительность",
     branchesLabel: "Филиалы",
     specialistsLabel: "Специалисты",
@@ -1201,20 +1230,24 @@ const UI: Record<
     messagePlaceholder: "Напишите ваш отзыв...",
     sendBtn: "Отправить",
     sentMessage: "Спасибо! Ваш отзыв сохранён.",
+    ariaLang: "Выбор языка",
+    ariaMenu: "Меню",
+    ariaClose: "Закрыть",
   },
   en: {
     nav: {
-      home: "Ana Səhifə",
-      salons: "Salonlar",
-      services: "Xidmətlər",
-      specialists: "Mütəxəssislər",
-      vipGiftCard: "VIP & Hədiyyə Kartı",
-      guide: "Bələdçi",
-      contact: "Əlaqələr",
+      home: "Home",
+      salons: "Salons",
+      services: "Services",
+      specialists: "Specialists",
+      vipGiftCard: "VIP & Gift Card",
+      guide: "Guide",
+      contact: "Contact",
     },
-    account: "Hesabım",
-    coverTitle: "Rosēa Xidmət Kataloqu",
+    account: "My Account",
+    coverTitle: "Rosēa Service Catalog",
     coverSub: "Atelier Edition",
+    coverRibbon: "✦  ROSĒA ATELIER · STARLIGHT EDITION  ✦",
     openBook: "Open Catalog",
     closeBook: "Close Book",
     pageWord: "Sheet",
@@ -1222,11 +1255,12 @@ const UI: Record<
     dragNote: "Press and drag sheet left/right with mouse",
     lastPageCloseNote: "Final sheet — drag right sheet left to close the book",
     favorites: "Favorites",
-    book: "Rezerv Et",
+    book: "Book Now",
     min: "min",
+    currency: "AZN",
     emptyFav: "No favorite services saved yet.",
     footer: "© 2026 Rosēa Beauty & Wellness Atelier",
-    atelierTag: "ROSĒA ATELYE · PORT BAKU · NƏRİMANOV · GƏNCLİK",
+    atelierTag: "ROSĒA ATELYE · PORT BAKU · NARIMANOV · GANJLIK",
     durationLabel: "Duration",
     branchesLabel: "Branches",
     specialistsLabel: "Specialists",
@@ -1243,20 +1277,24 @@ const UI: Record<
     messagePlaceholder: "Write your feedback...",
     sendBtn: "Send",
     sentMessage: "Thank you! Your feedback has been recorded.",
+    ariaLang: "Language selector",
+    ariaMenu: "Menu",
+    ariaClose: "Close",
   },
   tr: {
     nav: {
-      home: "Ana Səhifə",
+      home: "Ana Sayfa",
       salons: "Salonlar",
-      services: "Xidmətlər",
-      specialists: "Mütəxəssislər",
-      vipGiftCard: "VIP & Hədiyyə Kartı",
-      guide: "Bələdçi",
-      contact: "Əlaqələr",
+      services: "Hizmetler",
+      specialists: "Uzmanlar",
+      vipGiftCard: "VIP & Hediye Kartı",
+      guide: "Rehber",
+      contact: "İletişim",
     },
     account: "Hesabım",
-    coverTitle: "Rosēa Xidmət Kataloqu",
+    coverTitle: "Rosēa Hizmet Kataloğu",
     coverSub: "Atölye Baskısı",
+    coverRibbon: "✦  ROSĒA ATELIER · YILDIZLI BASKI  ✦",
     openBook: "Kataloğu Aç",
     closeBook: "Kitabı Kapat",
     pageWord: "Yaprak",
@@ -1264,11 +1302,12 @@ const UI: Record<
     dragNote: "Yaprağı fareyle basılı tutup sola/sağa çekin",
     lastPageCloseNote: "Son yaprak — kitabı kapatmak için sağ yaprağı sola çekin",
     favorites: "Favorilerim",
-    book: "Rezerv Et",
+    book: "Rezervasyon Yap",
     min: "dk",
+    currency: "AZN",
     emptyFav: "Henüz favori hizmet eklenmedi.",
     footer: "© 2026 Rosēa Beauty & Wellness Atelier",
-    atelierTag: "ROSĒA ATELYE · PORT BAKU · NƏRİMANOV · GƏNCLİK",
+    atelierTag: "ROSĒA ATELYE · PORT BAKU · NERİMANOV · GENÇLİK",
     durationLabel: "Süre",
     branchesLabel: "Şubeler",
     specialistsLabel: "Uzmanlar",
@@ -1285,6 +1324,9 @@ const UI: Record<
     messagePlaceholder: "Yorumunuzu yazın...",
     sendBtn: "Gönder",
     sentMessage: "Teşekkür ederiz! Yorumunuz kaydedildi.",
+    ariaLang: "Dil seçimi",
+    ariaMenu: "Menü",
+    ariaClose: "Kapat",
   },
 };
 
@@ -1403,10 +1445,8 @@ export default function ServicesPage() {
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [sheetIndex, setSheetIndex] = useState(0);
   const [showFavOnly, setShowFavOnly] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>([
-    "hydraglow-facial",
-    "gel-polish-nails",
-  ]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
   const [pulsedKey, setPulsedKey] = useState<string | null>(null);
 
   const [tilt, setTilt] = useState<{ rx: number; ry: number }>({ rx: 0, ry: 0 });
@@ -1449,37 +1489,48 @@ export default function ServicesPage() {
   });
 
   useEffect(() => {
-    const savedLang = localStorage.getItem("rosea_lang") as Lang | null;
-    if (savedLang && UI[savedLang]) {
-      setLang(savedLang);
-    }
-    const savedFavs = localStorage.getItem("rosea_favorite_services");
-    if (savedFavs) {
-      try {
-        const parsed = JSON.parse(savedFavs);
-        if (Array.isArray(parsed)) setFavorites(parsed);
-      } catch {
-        // ignore
+    try {
+      const savedLang = localStorage.getItem("rosea_lang") as Lang | null;
+      if (savedLang && UI[savedLang]) {
+        setLang(savedLang);
       }
+    } catch {
+      // ignore
     }
 
-    const savedPos = localStorage.getItem("rosea_feedback_pos");
-    if (savedPos) {
-      try {
+    try {
+      const savedFavs = localStorage.getItem(FAVORITE_SERVICES_STORAGE_KEY);
+      if (savedFavs !== null) {
+        const parsed = JSON.parse(savedFavs);
+        if (Array.isArray(parsed)) {
+          setFavorites(
+            parsed.filter((item): item is string => typeof item === "string")
+          );
+        }
+      }
+    } catch {
+      // ignore
+    } finally {
+      setFavoritesLoaded(true);
+    }
+
+    try {
+      const savedPos = localStorage.getItem("rosea_feedback_pos");
+      if (savedPos) {
         const parsed = JSON.parse(savedPos) as WidgetPos;
         if (typeof parsed.x === "number" && typeof parsed.y === "number") {
           setWidgetPos(parsed);
         }
-      } catch {
-        // ignore
+      } else {
+        const w = typeof window !== "undefined" ? window.innerWidth : 1280;
+        const h = typeof window !== "undefined" ? window.innerHeight : 800;
+        setWidgetPos({
+          x: Math.max(16, w - 108),
+          y: Math.min(Math.max(110, Math.round(h * 0.44)), h - 84),
+        });
       }
-    } else {
-      const w = typeof window !== "undefined" ? window.innerWidth : 1280;
-      const h = typeof window !== "undefined" ? window.innerHeight : 800;
-      setWidgetPos({
-        x: Math.max(16, w - 108),
-        y: Math.min(Math.max(110, Math.round(h * 0.44)), h - 84),
-      });
+    } catch {
+      // ignore
     }
 
     return () => {
@@ -1488,8 +1539,16 @@ export default function ServicesPage() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("rosea_favorite_services", JSON.stringify(favorites));
-  }, [favorites]);
+    if (!favoritesLoaded) return;
+    try {
+      localStorage.setItem(
+        FAVORITE_SERVICES_STORAGE_KEY,
+        JSON.stringify(favorites)
+      );
+    } catch {
+      // ignore
+    }
+  }, [favorites, favoritesLoaded]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -1601,7 +1660,11 @@ export default function ServicesPage() {
     widgetDragRef.current.pointerId = null;
     setIsWidgetDragging(false);
     if (widgetPos) {
-      localStorage.setItem("rosea_feedback_pos", JSON.stringify(widgetPos));
+      try {
+        localStorage.setItem("rosea_feedback_pos", JSON.stringify(widgetPos));
+      } catch {
+        // ignore
+      }
     }
     if (!wasMoved) {
       setSubmittedNote(false);
@@ -1627,7 +1690,11 @@ export default function ServicesPage() {
   const changeLang = (newLang: Lang) => {
     setLang(newLang);
     setLangOpen(false);
-    localStorage.setItem("rosea_lang", newLang);
+    try {
+      localStorage.setItem("rosea_lang", newLang);
+    } catch {
+      // ignore
+    }
   };
 
   const activeList = showFavOnly
@@ -1693,10 +1760,9 @@ export default function ServicesPage() {
   };
 
   const handlePagePointerDown = (
-  e: React.PointerEvent<HTMLElement>,
-  side: "left" | "right"
-) => {
-  // daxilindəki kod olduğu kimi qalsın
+    e: React.PointerEvent<HTMLElement>,
+    side: "left" | "right"
+  ) => {
     const target = e.target as HTMLElement;
     if (target.closest("button, a")) return;
     if (!isBookOpen || isSettling || activeList.length === 0) return;
@@ -1787,6 +1853,14 @@ export default function ServicesPage() {
   const currentService = activeList[safeIndex] || SERVICES[0];
   const currentGroup =
     GROUPS.find((g) => g.id === currentService.group) || GROUPS[0];
+  const chosenFeedbackBranch =
+    BRANCH_OPTIONS.find((b) => b.id === selectedBranchId) || BRANCH_OPTIONS[0];
+
+  const formatBranches = (branches: BranchName[]) =>
+    branches.map((b) => BRANCH_LABELS[b][lang]).join(" · ");
+
+  const formatBranchesComma = (branches: BranchName[]) =>
+    branches.map((b) => BRANCH_LABELS[b][lang]).join(", ");
 
   const isLastSheet = safeIndex >= activeList.length - 1;
   const nextService = !isLastSheet ? activeList[safeIndex + 1] : null;
@@ -1914,7 +1988,7 @@ export default function ServicesPage() {
             <span className="inline-stars" aria-hidden="true">
               ✦ ✧
             </span>
-            <span className="branch-chip">{srv.branches.join(" · ")}</span>
+            <span className="branch-chip">{formatBranches(srv.branches)}</span>
           </div>
 
           <h2 className="service-serif-title">{srv.name[lang]}</h2>
@@ -1943,14 +2017,18 @@ export default function ServicesPage() {
                   ✧
                 </span>
               </div>
-              <span className="metric-box-value">{srv.price} AZN</span>
+              <span className="metric-box-value">
+                {srv.price} {t.currency}
+              </span>
             </div>
           </div>
 
           <div className="details-stack">
             <div className="detail-row-item">
               <span className="detail-row-key">✦ {t.branchesLabel}:</span>
-              <span className="detail-row-val">{srv.branches.join(", ")}</span>
+              <span className="detail-row-val">
+                {formatBranchesComma(srv.branches)}
+              </span>
             </div>
 
             <div className="detail-row-item">
@@ -2007,6 +2085,7 @@ export default function ServicesPage() {
   return (
     <div
       className={`${cormorant.variable} ${greatVibes.variable} ${jakarta.variable}`}
+      style={{ "--cover-ribbon": `"${t.coverRibbon}"` } as React.CSSProperties}
     >
       <style>{`
         :root {
@@ -2037,6 +2116,7 @@ export default function ServicesPage() {
           background-color: var(--rich-gold-2);
           color: var(--champagne-warm);
           font-family: var(--font-jakarta), sans-serif;
+          font-size: 17px;
           overflow-x: hidden;
         }
 
@@ -2064,7 +2144,7 @@ export default function ServicesPage() {
 
         .brand-mark {
           font-family: var(--font-great-vibes), cursive;
-          font-size: 2.35rem;
+          font-size: 2.7rem;
           color: var(--champagne-warm);
           text-decoration: none;
           line-height: 1;
@@ -2091,10 +2171,10 @@ export default function ServicesPage() {
           gap: 6px;
           text-decoration: none;
           font-family: var(--font-cormorant), serif;
-          font-size: 1.08rem;
+          font-size: 1.22rem;
           font-weight: 700;
           letter-spacing: 0.3px;
-          padding: 6px 14px;
+          padding: 7px 15px;
           border-radius: 999px;
           white-space: nowrap;
           background: rgba(223, 208, 176, 0.06);
@@ -2132,7 +2212,7 @@ export default function ServicesPage() {
         }
 
         .active-sparkle-dot {
-          font-size: 0.72rem;
+          font-size: 0.82rem;
           line-height: 1;
           color: var(--emerald);
           text-shadow: 0 0 8px rgba(255, 248, 225, 0.9);
@@ -2172,9 +2252,9 @@ export default function ServicesPage() {
           color: var(--gold);
           font-family: var(--font-jakarta), sans-serif;
           font-weight: 700;
-          font-size: 0.78rem;
+          font-size: 0.9rem;
           letter-spacing: 0.8px;
-          padding: 6px 12px;
+          padding: 7px 14px;
           cursor: pointer;
           transition: all 0.28s ease;
         }
@@ -2188,7 +2268,7 @@ export default function ServicesPage() {
         .lang-trigger:active { transform: scale(0.95); }
 
         .lang-caret {
-          font-size: 0.7rem;
+          font-size: 0.8rem;
           color: var(--gold);
           transition: transform 0.25s ease;
         }
@@ -2199,7 +2279,7 @@ export default function ServicesPage() {
           position: absolute;
           top: calc(100% + 8px);
           right: 0;
-          min-width: 78px;
+          min-width: 84px;
           background: var(--emerald-dark);
           border: 1px solid rgba(198, 164, 103, 0.55);
           border-radius: 14px;
@@ -2218,8 +2298,8 @@ export default function ServicesPage() {
           color: var(--champagne-warm);
           font-family: var(--font-jakarta), sans-serif;
           font-weight: 600;
-          font-size: 0.78rem;
-          padding: 6px 10px;
+          font-size: 0.9rem;
+          padding: 7px 11px;
           border-radius: 9px;
           cursor: pointer;
           transition: all 0.22s ease;
@@ -2239,11 +2319,11 @@ export default function ServicesPage() {
 
         .account-text-link {
           text-decoration: none;
-          font-size: 0.84rem;
+          font-size: 0.96rem;
           font-weight: 700;
           color: var(--emerald-dark);
           background: var(--sand-gold);
-          padding: 6px 14px;
+          padding: 7px 16px;
           border-radius: 999px;
           white-space: nowrap;
           transition: all 0.3s ease;
@@ -2262,8 +2342,8 @@ export default function ServicesPage() {
           background: var(--emerald-dark);
           border: 1px solid rgba(198, 164, 103, 0.55);
           border-radius: 8px;
-          padding: 4px 10px;
-          font-size: 1.2rem;
+          padding: 5px 11px;
+          font-size: 1.35rem;
           color: var(--gold);
           cursor: pointer;
         }
@@ -2271,7 +2351,7 @@ export default function ServicesPage() {
         .catalog-book-stage {
           position: relative;
           min-height: 100vh;
-          padding: 98px 2% 74px;
+          padding: 88px 2% 72px;
           overflow: hidden;
           perspective: 1900px;
           background:
@@ -2285,7 +2365,7 @@ export default function ServicesPage() {
         .catalog-book-stage::before {
           content: "";
           position: absolute;
-          inset: 82px 20px 24px;
+          inset: 78px 20px 24px;
           border: 2px solid rgba(24, 58, 50, 0.34);
           border-radius: 36px;
           box-shadow:
@@ -2391,7 +2471,7 @@ export default function ServicesPage() {
         .stage-container {
           position: relative;
           z-index: 2;
-          max-width: 1420px;
+          max-width: 1380px;
           margin: 0 auto;
         }
 
@@ -2400,9 +2480,10 @@ export default function ServicesPage() {
           align-items: center;
           justify-content: space-between;
           gap: 14px;
+          row-gap: 10px;
           flex-wrap: wrap;
-          margin-bottom: 14px;
-          padding: 11px 18px;
+          margin-bottom: 18px;
+          padding: 14px 20px;
           border-radius: 18px;
           background: linear-gradient(125deg, rgba(24, 58, 50, 0.96) 0%, rgba(17, 42, 36, 0.98) 100%);
           border: 1.5px solid rgba(222, 193, 136, 0.72);
@@ -2410,9 +2491,9 @@ export default function ServicesPage() {
         }
 
         .atelier-kicker {
-          font-size: 0.72rem;
+          font-size: 0.86rem;
           font-weight: 700;
-          letter-spacing: 2.2px;
+          letter-spacing: 2px;
           color: var(--gold-soft);
           animation: pulseGoldText 3.4s ease-in-out infinite;
         }
@@ -2420,18 +2501,19 @@ export default function ServicesPage() {
         .chapter-tabs {
           display: flex;
           align-items: center;
-          gap: 6px;
+          gap: 12px;
+          row-gap: 8px;
           flex-wrap: wrap;
         }
 
         .chapter-tab-btn {
-          border: 1px solid rgba(198, 164, 103, 0.42);
+          border: 1px solid rgba(198, 164, 103, 0.48);
           background: rgba(230, 216, 188, 0.08);
           color: var(--sand-gold);
           font-family: var(--font-cormorant), serif;
-          font-size: 0.98rem;
+          font-size: 1.15rem;
           font-weight: 700;
-          padding: 4px 12px;
+          padding: 6px 15px;
           border-radius: 999px;
           cursor: pointer;
           transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -2455,22 +2537,25 @@ export default function ServicesPage() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
+          gap: 10px;
           flex-wrap: wrap;
-          margin-bottom: 18px;
-          min-height: 38px;
+          margin: 0;
+        }
+
+        .top-action-row:empty {
+          display: none;
         }
 
         .book-mode-btn,
         .fav-pill-btn {
           position: relative;
           overflow: hidden;
-          padding: 9px 18px;
+          padding: 8px 18px;
           border-radius: 999px;
           border: 1.5px solid var(--gold);
           background: linear-gradient(135deg, var(--emerald), var(--emerald-rich));
           color: var(--champagne-warm);
-          font-size: 0.85rem;
+          font-size: 0.96rem;
           font-weight: 700;
           cursor: pointer;
           box-shadow: 0 8px 20px rgba(17, 42, 36, 0.3);
@@ -2498,8 +2583,8 @@ export default function ServicesPage() {
 
         .cover-hinge-scene {
           position: relative;
-          max-width: 620px;
-          margin: 18px auto 38px;
+          max-width: 580px;
+          margin: 0 auto 28px;
           perspective: 2600px;
           transform-style: preserve-3d;
           transition: transform 0.28s ease-out;
@@ -2511,19 +2596,19 @@ export default function ServicesPage() {
           position: absolute;
           left: 8%;
           right: 4%;
-          bottom: -28px;
-          height: 38px;
+          bottom: -26px;
+          height: 36px;
           border-radius: 50%;
           background: radial-gradient(ellipse at center, rgba(17, 42, 36, 0.5) 0%, rgba(17, 42, 36, 0.18) 55%, transparent 75%);
-          filter: blur(10px);
+          filter: blur(11px);
           z-index: 0;
           pointer-events: none;
         }
 
         .under-first-page-peek {
           position: absolute;
-          inset: 7px 0 7px 10px;
-          border-radius: 8px 24px 24px 8px;
+          inset: 6px 0 6px 9px;
+          border-radius: 8px 22px 22px 8px;
           background:
             repeating-linear-gradient(
               to bottom,
@@ -2532,16 +2617,16 @@ export default function ServicesPage() {
               #c3a468 4px
             );
           border: 1.5px solid rgba(198, 164, 103, 0.85);
-          padding: 36px 32px;
+          padding: 34px 28px;
           color: var(--emerald-dark);
           display: flex;
           flex-direction: column;
           justify-content: center;
           box-shadow:
-            0 32px 68px rgba(17, 42, 36, 0.5),
+            0 28px 56px rgba(17, 42, 36, 0.48),
             6px 8px 0 #dec592,
-            10px 13px 0 #9c793e,
-            13px 17px 0 #c6a467;
+            10px 12px 0 #9c793e,
+            14px 16px 0 #c6a467;
         }
 
         .closed-hardcover {
@@ -2549,13 +2634,13 @@ export default function ServicesPage() {
           z-index: 2;
           width: 100%;
           min-height: 580px;
-          border-radius: 8px 26px 26px 8px;
+          border-radius: 8px 24px 24px 8px;
           background:
             radial-gradient(circle at 52% 32%, rgba(222, 193, 136, 0.24), transparent 64%),
             linear-gradient(135deg, #225448 0%, #112a24 52%, #265b4e 100%);
           border: 2.5px solid var(--gold);
-          border-left: 22px solid #0a1b16;
-          padding: 44px 38px;
+          border-left: 20px solid #0a1b16;
+          padding: 40px 36px 72px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
@@ -2566,28 +2651,28 @@ export default function ServicesPage() {
           transform-origin: left center;
           transform-style: preserve-3d;
           box-shadow:
-            0 42px 86px rgba(17, 42, 36, 0.58),
+            0 38px 76px rgba(17, 42, 36, 0.56),
             0 8px 0 #8f713e,
-            0 14px 0 #c6a467,
+            0 13px 0 #c6a467,
             inset 6px 0 14px rgba(222, 193, 136, 0.28),
             inset 0 0 0 6px rgba(198, 164, 103, 0.28),
-            inset 0 0 0 13px rgba(230, 216, 188, 0.14);
+            inset 0 0 0 12px rgba(230, 216, 188, 0.14);
         }
 
         .closed-hardcover::before {
-          content: "✦  ROSĒA ATELIER · ULDUZLU BƏZƏKLİ NƏŞR  ✦";
+          content: var(--cover-ribbon);
           position: absolute;
-          inset: 15px 15px 15px 10px;
+          inset: 14px 14px 14px 9px;
           border: 1.5px double rgba(222, 193, 136, 0.58);
-          border-radius: 6px 20px 20px 6px;
+          border-radius: 6px 18px 18px 6px;
           font-family: var(--font-jakarta), sans-serif;
-          font-size: 0.65rem;
-          letter-spacing: 3px;
-          color: rgba(222, 193, 136, 0.72);
+          font-size: 0.74rem;
+          letter-spacing: 2.4px;
+          color: rgba(222, 193, 136, 0.75);
           display: flex;
           align-items: flex-end;
           justify-content: center;
-          padding-bottom: 10px;
+          padding-bottom: 12px;
           pointer-events: none;
         }
 
@@ -2595,7 +2680,7 @@ export default function ServicesPage() {
           content: "";
           position: absolute;
           inset: 0;
-          border-radius: 8px 26px 26px 8px;
+          border-radius: 8px 24px 24px 8px;
           background: linear-gradient(
             115deg,
             transparent 20%,
@@ -2611,16 +2696,16 @@ export default function ServicesPage() {
         .closed-hardcover:active { cursor: grabbing; }
 
         .closed-book-kicker {
-          font-size: 0.8rem;
+          font-size: 0.9rem;
           font-weight: 700;
-          letter-spacing: 2.8px;
+          letter-spacing: 2.6px;
           text-transform: uppercase;
           color: var(--gold-soft);
         }
 
         .closed-book-brand {
           font-family: var(--font-great-vibes), cursive;
-          font-size: 4.9rem;
+          font-size: 5.2rem;
           color: var(--champagne-warm);
           line-height: 1;
           margin-top: 10px;
@@ -2632,7 +2717,7 @@ export default function ServicesPage() {
 
         .closed-book-title {
           font-family: var(--font-great-vibes), cursive;
-          font-size: clamp(3rem, 5.5vw, 4rem);
+          font-size: clamp(3.3rem, 5.2vw, 4.2rem);
           font-weight: 400;
           letter-spacing: 1.2px;
           background: linear-gradient(
@@ -2646,28 +2731,31 @@ export default function ServicesPage() {
           -webkit-text-fill-color: transparent;
           line-height: 1.15;
           margin-top: 10px;
-          padding: 18px 26px;
+          padding: 16px 24px;
           border-top: 1.5px solid rgba(222, 193, 136, 0.65);
           border-bottom: 1.5px solid rgba(222, 193, 136, 0.65);
           filter: drop-shadow(0 5px 14px rgba(0, 0, 0, 0.45));
         }
 
         .cover-drag-tip {
-          font-size: 0.84rem;
+          font-size: 1.16rem;
+          line-height: 1.45;
           color: var(--sand-gold);
           margin-top: 16px;
+          margin-bottom: 0;
         }
 
         .open-catalog-cta {
           position: relative;
           overflow: hidden;
-          margin-top: 16px;
-          padding: 14px 36px;
+          margin: auto 0 6px;
+          transform: translateY(6px);
+          padding: 13px 36px;
           border-radius: 999px;
           border: 1.5px solid var(--champagne-warm);
           background: linear-gradient(135deg, var(--gold-soft), var(--gold));
           color: var(--emerald-dark);
-          font-size: 0.94rem;
+          font-size: 1.04rem;
           font-weight: 700;
           cursor: pointer;
           box-shadow: 0 12px 28px rgba(198, 164, 103, 0.52);
@@ -2687,25 +2775,26 @@ export default function ServicesPage() {
         }
 
         .open-catalog-cta:hover {
-          transform: translateY(-3px) scale(1.04);
+          transform: translateY(3px) scale(1.04);
           box-shadow: 0 16px 34px rgba(198, 164, 103, 0.68);
         }
 
-        .open-catalog-cta:active { transform: scale(0.94); }
+        .open-catalog-cta:active { transform: translateY(6px) scale(0.94); }
 
         .open-book-shell {
           position: relative;
+          margin-top: 6px;
           background: linear-gradient(140deg, #225448 0%, #112a24 50%, #265b4e 100%);
           border: 2.5px solid var(--gold);
-          border-radius: 28px;
-          padding: 18px 20px 24px;
+          border-radius: 26px;
+          padding: 18px 22px 24px;
           transform-style: preserve-3d;
           transition: transform 0.26s ease-out;
           box-shadow:
-            0 44px 92px rgba(17, 42, 36, 0.58),
-            0 10px 0 #8f713e,
-            0 17px 0 #c6a467,
-            0 24px 36px rgba(17, 42, 36, 0.36),
+            0 40px 84px rgba(17, 42, 36, 0.56),
+            0 9px 0 #8f713e,
+            0 15px 0 #c6a467,
+            0 22px 34px rgba(17, 42, 36, 0.34),
             inset 0 0 0 1.5px rgba(230, 216, 188, 0.38);
           animation: bookOpenReveal3D 0.68s cubic-bezier(0.22, 1, 0.36, 1);
         }
@@ -2713,8 +2802,8 @@ export default function ServicesPage() {
         .open-book-shell::after {
           content: "";
           position: absolute;
-          left: 16px;
-          right: 16px;
+          left: 18px;
+          right: 18px;
           bottom: -14px;
           height: 12px;
           border-radius: 0 0 22px 22px;
@@ -2733,7 +2822,7 @@ export default function ServicesPage() {
           position: relative;
           display: grid;
           grid-template-columns: 1fr 1fr;
-          min-height: 620px;
+          min-height: 640px;
           perspective: 2900px;
           transform-style: preserve-3d;
         }
@@ -2743,8 +2832,8 @@ export default function ServicesPage() {
           top: -2px;
           bottom: -2px;
           left: 50%;
-          width: 28px;
-          margin-left: -14px;
+          width: 26px;
+          margin-left: -13px;
           background: linear-gradient(
             90deg,
             rgba(17, 42, 36, 0) 0%,
@@ -2760,8 +2849,8 @@ export default function ServicesPage() {
 
         .page-sheet-left,
         .page-sheet-right {
-          min-height: 620px;
-          padding: 20px 26px;
+          min-height: 640px;
+          padding: 20px 24px;
           color: var(--emerald-dark);
           user-select: none;
           touch-action: pan-y;
@@ -2833,7 +2922,7 @@ export default function ServicesPage() {
         .leaf-face {
           position: absolute;
           inset: 0;
-          padding: 20px 26px;
+          padding: 20px 24px;
           color: var(--emerald-dark);
           backface-visibility: hidden;
           -webkit-backface-visibility: hidden;
@@ -2918,8 +3007,8 @@ export default function ServicesPage() {
         .right-single-card {
           position: relative;
           height: 100%;
-          padding: 17px 19px;
-          border-radius: 18px;
+          padding: 18px 20px;
+          border-radius: 16px;
           border: 1.5px solid rgba(150, 114, 55, 0.52);
           box-shadow: inset 0 0 0 4px rgba(248, 239, 219, 0.45),
             inset 0 0 0 5px rgba(179, 138, 70, 0.28);
@@ -2931,7 +3020,7 @@ export default function ServicesPage() {
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          gap: 10px;
+          gap: 11px;
         }
 
         .corner-star-cluster {
@@ -2951,14 +3040,14 @@ export default function ServicesPage() {
           display: flex;
           align-items: center;
           gap: 8px;
-          margin: 1px 0;
+          margin: 0;
         }
 
         .ornate-star-ribbon.is-flipped svg { transform: scaleY(-1); }
 
         .ribbon-star {
           color: #8f6b31;
-          font-size: 0.78rem;
+          font-size: 0.9rem;
           line-height: 1;
         }
 
@@ -2985,43 +3074,43 @@ export default function ServicesPage() {
           align-items: center;
           gap: 5px;
           color: #8f6b31;
-          font-size: 0.75rem;
+          font-size: 0.88rem;
           letter-spacing: 1px;
         }
 
         .sheet-kicker {
-          font-size: 0.75rem;
+          font-size: 0.85rem;
           font-weight: 700;
-          letter-spacing: 1.5px;
+          letter-spacing: 1.4px;
           text-transform: uppercase;
           color: var(--champagne-warm);
           background: linear-gradient(135deg, var(--emerald), var(--emerald-rich));
-          padding: 5px 13px;
+          padding: 4px 13px;
           border-radius: 999px;
           border: 1px solid rgba(222, 193, 136, 0.72);
           box-shadow: 0 4px 12px rgba(17, 42, 36, 0.2);
         }
 
         .sheet-folio-badge {
-          font-size: 0.74rem;
+          font-size: 0.85rem;
           font-weight: 700;
           letter-spacing: 1px;
           color: var(--emerald-dark);
           background: rgba(198, 164, 103, 0.44);
           border: 1px solid rgba(143, 113, 62, 0.65);
-          padding: 5px 11px;
+          padding: 4px 12px;
           border-radius: 999px;
         }
 
         .framed-photo-stage {
           padding: 8px 10px;
-          border-radius: 20px;
+          border-radius: 18px;
           border: 1px solid rgba(150, 114, 55, 0.62);
           background: rgba(248, 239, 219, 0.66);
           box-shadow: 0 8px 18px rgba(17, 42, 36, 0.12);
           display: flex;
           flex-direction: column;
-          gap: 6px;
+          gap: 5px;
         }
 
         .photo-top-stars,
@@ -3029,7 +3118,7 @@ export default function ServicesPage() {
           display: flex;
           align-items: center;
           gap: 7px;
-          font-size: 0.72rem;
+          font-size: 0.82rem;
           color: #8f6b31;
           padding: 0 6px;
         }
@@ -3042,8 +3131,8 @@ export default function ServicesPage() {
 
         .framed-photo-inner {
           width: 100%;
-          height: 238px;
-          border-radius: 14px;
+          height: 265px;
+          border-radius: 13px;
           overflow: hidden;
           border: 1.5px solid rgba(198, 164, 103, 0.88);
           background: linear-gradient(160deg, #dec79b 0%, #f2e5ca 55%, #cfb27c 100%);
@@ -3066,8 +3155,8 @@ export default function ServicesPage() {
         }
 
         .left-note-card {
-          padding: 11px 15px;
-          border-radius: 15px;
+          padding: 13px 16px;
+          border-radius: 14px;
           background: linear-gradient(
             135deg,
             rgba(24, 58, 50, 0.08) 0%,
@@ -3084,25 +3173,25 @@ export default function ServicesPage() {
         }
 
         .note-star-badge {
-          font-size: 0.78rem;
+          font-size: 0.9rem;
           color: #8f6b31;
           background: rgba(248, 239, 219, 0.75);
-          padding: 2px 8px;
+          padding: 2px 9px;
           border-radius: 999px;
           border: 1px solid rgba(150, 114, 55, 0.38);
         }
 
         .left-note-title {
           font-family: var(--font-cormorant), serif;
-          font-size: 1.52rem;
+          font-size: 1.88rem;
           font-weight: 700;
           color: var(--emerald);
           line-height: 1.15;
         }
 
         .left-note-sub {
-          font-size: 0.89rem;
-          line-height: 1.45;
+          font-size: 1.04rem;
+          line-height: 1.48;
           color: var(--emerald-dark);
           margin-top: 4px;
         }
@@ -3116,10 +3205,10 @@ export default function ServicesPage() {
         .soft-quote {
           font-family: var(--font-cormorant), serif;
           font-style: italic;
-          font-size: 1.12rem;
+          font-size: 1.32rem;
           font-weight: 700;
           color: var(--emerald);
-          padding: 8px 13px;
+          padding: 10px 15px;
           border-left: 3px solid var(--emerald);
           border-right: 2px solid rgba(150, 114, 55, 0.42);
           background: rgba(198, 164, 103, 0.28);
@@ -3129,7 +3218,7 @@ export default function ServicesPage() {
         .drag-hint-bar {
           padding-top: 6px;
           border-top: 1px solid rgba(150, 114, 55, 0.42);
-          font-size: 0.75rem;
+          font-size: 0.9rem;
           font-weight: 700;
           color: var(--emerald);
           text-align: center;
@@ -3138,7 +3227,7 @@ export default function ServicesPage() {
         .right-main-panel {
           display: flex;
           flex-direction: column;
-          gap: 9px;
+          gap: 11px;
         }
 
         .right-category-line {
@@ -3146,37 +3235,37 @@ export default function ServicesPage() {
           align-items: center;
           gap: 8px;
           flex-wrap: wrap;
-          font-size: 0.75rem;
+          font-size: 0.85rem;
           font-weight: 700;
-          letter-spacing: 1.2px;
+          letter-spacing: 1px;
           text-transform: uppercase;
         }
 
         .category-chip {
           background: var(--emerald);
           color: var(--champagne-warm);
-          padding: 4px 11px;
+          padding: 4px 12px;
           border-radius: 999px;
           border: 1px solid var(--gold);
         }
 
         .inline-stars {
           color: #8f6b31;
-          font-size: 0.78rem;
+          font-size: 0.9rem;
           letter-spacing: 1px;
         }
 
         .branch-chip {
           background: rgba(198, 164, 103, 0.36);
           color: var(--emerald-dark);
-          padding: 4px 11px;
+          padding: 4px 12px;
           border-radius: 999px;
           border: 1px solid rgba(150, 114, 55, 0.52);
         }
 
         .service-serif-title {
           font-family: var(--font-cormorant), serif;
-          font-size: clamp(1.85rem, 2.5vw, 2.36rem);
+          font-size: clamp(2.25rem, 3vw, 2.9rem);
           font-weight: 700;
           color: var(--emerald);
           line-height: 1.1;
@@ -3184,11 +3273,11 @@ export default function ServicesPage() {
         }
 
         .service-detail-copy {
-          font-size: 0.9rem;
-          line-height: 1.48;
+          font-size: 1.06rem;
+          line-height: 1.5;
           color: var(--emerald-dark);
-          padding: 10px 14px;
-          border-radius: 13px;
+          padding: 11px 15px;
+          border-radius: 12px;
           background: rgba(248, 239, 219, 0.72);
           border: 1px solid rgba(150, 114, 55, 0.44);
         }
@@ -3200,11 +3289,11 @@ export default function ServicesPage() {
         }
 
         .metric-box {
-          padding: 10px 14px;
-          border-radius: 13px;
+          padding: 11px 15px;
+          border-radius: 12px;
           display: flex;
           flex-direction: column;
-          gap: 3px;
+          gap: 2px;
           transition: transform 0.24s ease, box-shadow 0.24s ease;
         }
 
@@ -3220,7 +3309,7 @@ export default function ServicesPage() {
         }
 
         .metric-star {
-          font-size: 0.76rem;
+          font-size: 0.88rem;
           opacity: 0.88;
         }
 
@@ -3243,31 +3332,31 @@ export default function ServicesPage() {
         .metric-box-gold .metric-box-value { color: var(--emerald-dark); }
 
         .metric-box-label {
-          font-size: 0.7rem;
+          font-size: 0.82rem;
           font-weight: 700;
-          letter-spacing: 1.2px;
+          letter-spacing: 1px;
           text-transform: uppercase;
         }
 
         .metric-box-value {
           font-family: var(--font-cormorant), serif;
-          font-size: 1.5rem;
+          font-size: 1.82rem;
           font-weight: 700;
-          line-height: 1.15;
+          line-height: 1.12;
         }
 
         .details-stack {
           display: flex;
           flex-direction: column;
-          gap: 7px;
+          gap: 8px;
         }
 
         .detail-row-item {
-          padding: 8px 13px;
-          border-radius: 12px;
+          padding: 9px 14px;
+          border-radius: 11px;
           background: rgba(248, 239, 219, 0.68);
           border: 1px solid rgba(150, 114, 55, 0.4);
-          font-size: 0.87rem;
+          font-size: 0.99rem;
           line-height: 1.42;
           display: flex;
           flex-wrap: wrap;
@@ -3285,8 +3374,8 @@ export default function ServicesPage() {
         }
 
         .aftercare-box {
-          padding: 9px 13px;
-          border-radius: 13px;
+          padding: 11px 14px;
+          border-radius: 12px;
           background: linear-gradient(
             135deg,
             rgba(24, 58, 50, 0.08) 0%,
@@ -3297,16 +3386,16 @@ export default function ServicesPage() {
         }
 
         .aftercare-title {
-          font-size: 0.73rem;
+          font-size: 0.84rem;
           font-weight: 700;
-          letter-spacing: 1.2px;
+          letter-spacing: 1px;
           text-transform: uppercase;
           color: var(--emerald);
           margin-bottom: 3px;
         }
 
         .aftercare-text {
-          font-size: 0.84rem;
+          font-size: 0.98rem;
           line-height: 1.44;
           color: var(--emerald-dark);
         }
@@ -3315,9 +3404,9 @@ export default function ServicesPage() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
+          gap: 10px;
           flex-wrap: wrap;
-          padding-top: 8px;
+          padding-top: 9px;
           border-top: 1px solid rgba(150, 114, 55, 0.44);
         }
 
@@ -3329,13 +3418,13 @@ export default function ServicesPage() {
         .single-fav-btn {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
-          padding: 10px 18px;
+          gap: 7px;
+          padding: 10px 19px;
           border-radius: 999px;
           border: 1.5px solid var(--emerald);
           background: rgba(248, 239, 219, 0.72);
           color: var(--emerald-dark);
-          font-size: 0.85rem;
+          font-size: 0.96rem;
           font-weight: 700;
           cursor: pointer;
           transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -3358,12 +3447,12 @@ export default function ServicesPage() {
           position: relative;
           overflow: hidden;
           text-decoration: none;
-          padding: 11px 24px;
+          padding: 11px 25px;
           border-radius: 999px;
           background: linear-gradient(135deg, var(--emerald), var(--emerald-rich));
           color: var(--champagne-warm);
           border: 1.5px solid var(--gold);
-          font-size: 0.88rem;
+          font-size: 0.98rem;
           font-weight: 700;
           white-space: nowrap;
           box-shadow: 0 6px 16px rgba(24, 58, 50, 0.28);
@@ -3383,7 +3472,7 @@ export default function ServicesPage() {
         .empty-note {
           padding: 48px 20px;
           text-align: center;
-          font-size: 1rem;
+          font-size: 1.15rem;
           font-weight: 600;
           color: var(--emerald);
         }
@@ -3394,7 +3483,7 @@ export default function ServicesPage() {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          padding: 10px 18px;
+          padding: 11px 20px;
           border-radius: 999px;
           border: 1.5px solid var(--gold-soft);
           background: linear-gradient(
@@ -3405,7 +3494,7 @@ export default function ServicesPage() {
           );
           color: var(--emerald-dark);
           font-family: var(--font-cormorant), serif;
-          font-size: 1.05rem;
+          font-size: 1.2rem;
           font-weight: 700;
           letter-spacing: 0.4px;
           cursor: grab;
@@ -3467,7 +3556,7 @@ export default function ServicesPage() {
           border: 1px solid rgba(198, 164, 103, 0.55);
           background: rgba(223, 208, 176, 0.1);
           color: var(--sand-gold);
-          font-size: 1rem;
+          font-size: 1.15rem;
           font-weight: 700;
           cursor: pointer;
           transition: all 0.22s ease;
@@ -3481,7 +3570,7 @@ export default function ServicesPage() {
 
         .feedback-title {
           font-family: var(--font-cormorant), serif;
-          font-size: 1.9rem;
+          font-size: 2.52rem;
           font-weight: 700;
           color: var(--gold);
           margin-bottom: 4px;
@@ -3489,7 +3578,7 @@ export default function ServicesPage() {
         }
 
         .feedback-desc {
-          font-size: 0.88rem;
+          font-size: 1.14rem;
           color: var(--sand-gold);
           margin-bottom: 18px;
         }
@@ -3506,12 +3595,30 @@ export default function ServicesPage() {
           gap: 7px;
         }
 
+        .field-lbl-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+
         .field-lbl {
-          font-size: 0.74rem;
+          font-size: 0.98rem;
           font-weight: 700;
           letter-spacing: 0.7px;
           text-transform: uppercase;
           color: var(--sand-gold);
+        }
+
+        .chosen-branch-badge {
+          font-size: 1.02rem;
+          font-weight: 700;
+          color: var(--gold-soft);
+          background: rgba(198, 164, 103, 0.14);
+          border: 1px solid rgba(198, 164, 103, 0.45);
+          padding: 3px 11px;
+          border-radius: 999px;
         }
 
         .field-ctrl,
@@ -3520,34 +3627,64 @@ export default function ServicesPage() {
           background: linear-gradient(135deg, var(--sand-deep) 0%, var(--bronze-sand) 100%);
           border: 1.5px solid var(--gold);
           border-radius: 12px;
-          padding: 10px 14px;
+          padding: 12px 15px;
           color: var(--emerald-dark);
           font-family: var(--font-jakarta), sans-serif;
-          font-size: 0.88rem;
+          font-size: 1.12rem;
           font-weight: 600;
           outline: none;
         }
 
         .field-area {
-          min-height: 88px;
+          min-height: 92px;
           resize: vertical;
         }
 
-        .branch-selector-grid,
+        .branch-selector-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+        }
+
         .stars-group {
           display: flex;
           flex-wrap: wrap;
           gap: 8px;
         }
 
-        .branch-choice-btn,
-        .star-chip {
-          padding: 8px 15px;
+        .branch-choice-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          width: 100%;
+          white-space: nowrap;
+          padding: 9px 10px;
           border-radius: 999px;
           border: 1px solid var(--gold-soft);
           background: var(--sand-gold);
           color: var(--emerald-dark);
-          font-size: 0.82rem;
+          font-size: 1.02rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.22s ease;
+        }
+
+        .branch-choice-dot {
+          width: 7px;
+          height: 7px;
+          flex-shrink: 0;
+          border-radius: 50%;
+          background: var(--emerald-dark);
+        }
+
+        .star-chip {
+          padding: 9px 17px;
+          border-radius: 999px;
+          border: 1px solid var(--gold-soft);
+          background: var(--sand-gold);
+          color: var(--emerald-dark);
+          font-size: 1.08rem;
           font-weight: 700;
           cursor: pointer;
           transition: all 0.22s ease;
@@ -3561,12 +3698,12 @@ export default function ServicesPage() {
 
         .send-btn {
           justify-self: start;
-          padding: 11px 28px;
+          padding: 12px 32px;
           border-radius: 999px;
           border: none;
           background: linear-gradient(135deg, var(--gold-soft), var(--gold));
           color: var(--emerald-dark);
-          font-size: 0.88rem;
+          font-size: 1.14rem;
           font-weight: 700;
           cursor: pointer;
         }
@@ -3576,8 +3713,8 @@ export default function ServicesPage() {
           border: 1px solid var(--gold);
           color: var(--champagne-warm);
           border-radius: 12px;
-          padding: 10px 14px;
-          font-size: 0.86rem;
+          padding: 12px 16px;
+          font-size: 1.1rem;
         }
 
         .minimal-footer {
@@ -3589,7 +3726,7 @@ export default function ServicesPage() {
           justify-content: space-between;
           flex-wrap: wrap;
           gap: 12px;
-          font-size: 0.85rem;
+          font-size: 0.98rem;
           border-top: 1.5px solid rgba(222, 193, 136, 0.55);
         }
 
@@ -3697,9 +3834,10 @@ export default function ServicesPage() {
             margin-bottom: 12px;
           }
           .framed-photo-inner {
-            height: 220px;
+            height: 240px;
           }
-          .metrics-strip {
+          .metrics-strip,
+          .branch-selector-grid {
             grid-template-columns: 1fr;
           }
         }
@@ -3740,7 +3878,7 @@ export default function ServicesPage() {
               type="button"
               className={`lang-trigger ${langOpen ? "open" : ""}`}
               onClick={() => setLangOpen((prev) => !prev)}
-              aria-label="Dil seçimi"
+              aria-label={t.ariaLang}
             >
               <span>{lang.toUpperCase()}</span>
               <span className="lang-caret">▾</span>
@@ -3770,7 +3908,7 @@ export default function ServicesPage() {
             type="button"
             className="burger-btn"
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Menyu"
+            aria-label={t.ariaMenu}
           >
             ☰
           </button>
@@ -3841,7 +3979,7 @@ export default function ServicesPage() {
           </div>
 
           <div className="top-action-row">
-            {isBookOpen ? (
+            {isBookOpen && (
               <button
                 type="button"
                 className="book-mode-btn"
@@ -3849,27 +3987,24 @@ export default function ServicesPage() {
               >
                 {t.closeBook}
               </button>
-            ) : (
-              <div />
             )}
 
-            <button
-              type="button"
-              className={`fav-pill-btn ${showFavOnly ? "active" : ""}`}
-              onClick={() => {
-                if (!isBookOpen) {
-                  openCoverSmoothly();
-                }
-                triggerPulse("fav-top");
-                setShowFavOnly((prev) => {
-                  const nextVal = !prev;
-                  setSheetIndex(0);
-                  return nextVal;
-                });
-              }}
-            >
-              ♥ {t.favorites} ({favorites.length})
-            </button>
+            {isBookOpen && (
+              <button
+                type="button"
+                className={`fav-pill-btn ${showFavOnly ? "active" : ""}`}
+                onClick={() => {
+                  triggerPulse("fav-top");
+                  setShowFavOnly((prev) => {
+                    const nextVal = !prev;
+                    setSheetIndex(0);
+                    return nextVal;
+                  });
+                }}
+              >
+                ♥ {t.favorites} ({favorites.length})
+              </button>
+            )}
           </div>
 
           {!isBookOpen ? (
@@ -4063,7 +4198,7 @@ export default function ServicesPage() {
               type="button"
               className="close-modal-btn"
               onClick={() => setFeedbackOpen(false)}
-              aria-label="Bağla"
+              aria-label={t.ariaClose}
             >
               ✕
             </button>
@@ -4084,7 +4219,12 @@ export default function ServicesPage() {
               </div>
 
               <div className="field-col">
-                <label className="field-lbl">{t.branchLabel}</label>
+                <div className="field-lbl-row">
+                  <label className="field-lbl">{t.branchLabel}</label>
+                  <span className="chosen-branch-badge">
+                    ✦ {chosenFeedbackBranch.label[lang]}
+                  </span>
+                </div>
                 <div className="branch-selector-grid">
                   {BRANCH_OPTIONS.map((b) => (
                     <button
@@ -4095,7 +4235,8 @@ export default function ServicesPage() {
                       }`}
                       onClick={() => setSelectedBranchId(b.id)}
                     >
-                      {b.label[lang]}
+                      <span className="branch-choice-dot" />
+                      <span>{b.label[lang]}</span>
                     </button>
                   ))}
                 </div>

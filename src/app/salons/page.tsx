@@ -664,7 +664,9 @@ export default function SalonsPage() {
           --gold-soft: #dec188;
         }
 
-        * {
+        *,
+        *::before,
+        *::after {
           margin: 0;
           padding: 0;
           box-sizing: border-box;
@@ -675,6 +677,7 @@ export default function SalonsPage() {
           background-color: var(--emerald-dark);
           color: var(--emerald);
           font-family: var(--font-jakarta), sans-serif;
+          font-size: 17.75px;
           overflow-x: hidden;
         }
 
@@ -697,7 +700,7 @@ export default function SalonsPage() {
 
         .brand-mark {
           font-family: var(--font-great-vibes), cursive;
-          font-size: 2.35rem;
+          font-size: 2.7rem;
           color: var(--champagne-warm);
           text-decoration: none;
           line-height: 1;
@@ -718,7 +721,7 @@ export default function SalonsPage() {
           display: flex;
           align-items: center;
           gap: 10px;
-          flex-wrap: wrap;
+          flex-wrap: nowrap;
         }
 
         .atelier-pill-link {
@@ -729,10 +732,10 @@ export default function SalonsPage() {
           gap: 6px;
           text-decoration: none;
           font-family: var(--font-cormorant), serif;
-          font-size: 1.08rem;
+          font-size: 1.22rem;
           font-weight: 700;
           letter-spacing: 0.3px;
-          padding: 6px 14px;
+          padding: 7px 15px;
           border-radius: 999px;
           white-space: nowrap;
           background: rgba(223, 208, 176, 0.06);
@@ -791,7 +794,7 @@ export default function SalonsPage() {
         }
 
         .active-sparkle-dot {
-          font-size: 0.72rem;
+          font-size: 0.82rem;
           line-height: 1;
           color: var(--emerald);
           text-shadow: 0 0 8px rgba(255, 248, 225, 0.9);
@@ -834,9 +837,9 @@ export default function SalonsPage() {
           color: var(--gold);
           font-family: var(--font-jakarta), sans-serif;
           font-weight: 700;
-          font-size: 0.78rem;
+          font-size: 0.9rem;
           letter-spacing: 0.8px;
-          padding: 6px 12px;
+          padding: 7px 14px;
           cursor: pointer;
           transition: all 0.28s ease;
         }
@@ -852,7 +855,7 @@ export default function SalonsPage() {
         }
 
         .lang-caret {
-          font-size: 0.7rem;
+          font-size: 0.8rem;
           color: var(--gold);
           transition: transform 0.25s ease;
         }
@@ -865,7 +868,7 @@ export default function SalonsPage() {
           position: absolute;
           top: calc(100% + 8px);
           right: 0;
-          min-width: 78px;
+          min-width: 84px;
           background: var(--emerald-dark);
           border: 1px solid rgba(198, 164, 103, 0.52);
           border-radius: 14px;
@@ -884,8 +887,8 @@ export default function SalonsPage() {
           color: var(--champagne-warm);
           font-family: var(--font-jakarta), sans-serif;
           font-weight: 600;
-          font-size: 0.78rem;
-          padding: 6px 10px;
+          font-size: 0.9rem;
+          padding: 7px 11px;
           border-radius: 9px;
           cursor: pointer;
           transition: all 0.22s ease;
@@ -905,11 +908,11 @@ export default function SalonsPage() {
 
         .account-text-link {
           text-decoration: none;
-          font-size: 0.84rem;
+          font-size: 0.96rem;
           font-weight: 700;
           color: var(--emerald-dark);
           background: var(--sand-gold);
-          padding: 6px 14px;
+          padding: 7px 16px;
           border-radius: 999px;
           white-space: nowrap;
           transition: all 0.3s ease;
@@ -930,8 +933,8 @@ export default function SalonsPage() {
           background: var(--emerald-dark);
           border: 1px solid rgba(198, 164, 103, 0.52);
           border-radius: 8px;
-          padding: 4px 10px;
-          font-size: 1.2rem;
+          padding: 5px 11px;
+          font-size: 1.35rem;
           color: var(--gold);
           cursor: pointer;
           transition: transform 0.2s ease;
@@ -979,9 +982,9 @@ export default function SalonsPage() {
         }
 
         .hello-tag {
-          font-size: 0.75rem;
+          font-size: 0.92rem;
           font-weight: 700;
-          letter-spacing: 2.2px;
+          letter-spacing: 2px;
           text-transform: uppercase;
           color: var(--gold);
           margin-bottom: 6px;
@@ -989,7 +992,7 @@ export default function SalonsPage() {
 
         .hello-title {
           font-family: var(--font-great-vibes), cursive;
-          font-size: clamp(2.6rem, 4.5vw, 3.8rem);
+          font-size: clamp(2.95rem, 5vw, 4.3rem);
           font-weight: 400;
           line-height: 1.15;
           background: linear-gradient(
@@ -1005,7 +1008,7 @@ export default function SalonsPage() {
 
         .hello-desc {
           font-family: var(--font-cormorant), serif;
-          font-size: clamp(1.16rem, 1.75vw, 1.38rem);
+          font-size: clamp(1.36rem, 2vw, 1.62rem);
           font-style: italic;
           color: var(--champagne-warm);
           line-height: 1.48;
@@ -1080,35 +1083,35 @@ export default function SalonsPage() {
         }
 
         .branch-col-area {
-          font-size: 0.72rem;
+          font-size: 0.9rem;
           font-weight: 700;
-          letter-spacing: 1.5px;
+          letter-spacing: 1.4px;
           text-transform: uppercase;
           color: var(--emerald);
         }
 
         .branch-col-name {
           font-family: var(--font-cormorant), serif;
-          font-size: 1.8rem;
+          font-size: 2.12rem;
           font-weight: 700;
           color: var(--emerald-dark);
           line-height: 1.15;
         }
 
         .branch-col-note {
-          font-size: 0.87rem;
+          font-size: 1.05rem;
           color: var(--emerald-dark);
-          line-height: 1.5;
+          line-height: 1.52;
         }
 
         .branch-col-meta {
-          font-size: 0.82rem;
+          font-size: 1.01rem;
           color: var(--champagne-warm);
           background: var(--emerald);
           border-left: 3px solid var(--gold);
-          padding: 9px 12px;
+          padding: 10px 13px;
           border-radius: 10px;
-          line-height: 1.55;
+          line-height: 1.58;
         }
 
         .branch-col-btns {
@@ -1124,12 +1127,12 @@ export default function SalonsPage() {
           min-width: 115px;
           text-align: center;
           text-decoration: none;
-          padding: 9px 14px;
+          padding: 10px 15px;
           border-radius: 999px;
           border: 1px solid var(--emerald);
           background: var(--sand-deep);
           color: var(--emerald-dark);
-          font-size: 0.8rem;
+          font-size: 0.98rem;
           font-weight: 700;
           transition: all 0.25s ease;
         }
@@ -1149,11 +1152,11 @@ export default function SalonsPage() {
           min-width: 115px;
           text-align: center;
           text-decoration: none;
-          padding: 9px 14px;
+          padding: 10px 15px;
           border-radius: 999px;
           background: var(--emerald);
           color: var(--sand-gold);
-          font-size: 0.8rem;
+          font-size: 0.98rem;
           font-weight: 700;
           transition: all 0.25s ease;
         }
@@ -1170,7 +1173,7 @@ export default function SalonsPage() {
 
         .arrival-box {
           max-width: 1240px;
-          margin: 0 auto 28px;
+          margin: 0 auto 18px;
           background: linear-gradient(
             135deg,
             rgba(24, 58, 50, 0.94) 0%,
@@ -1179,42 +1182,42 @@ export default function SalonsPage() {
           );
           backdrop-filter: blur(10px);
           border: 1px solid rgba(198, 164, 103, 0.65);
-          border-radius: 22px;
-          padding: 24px 28px;
+          border-radius: 16px;
+          padding: 14px 20px;
           display: flex;
           flex-direction: column;
-          gap: 14px;
-          box-shadow: 0 14px 30px rgba(17, 42, 36, 0.26);
+          gap: 8px;
+          box-shadow: 0 10px 22px rgba(17, 42, 36, 0.22);
         }
 
         .arrival-top-row {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 12px;
+          gap: 10px;
           flex-wrap: wrap;
         }
 
         .arrival-heading {
           font-family: var(--font-cormorant), serif;
-          font-size: 1.85rem;
+          font-size: 2.18rem;
           font-weight: 700;
           color: var(--gold);
         }
 
         .arrival-tabs {
           display: flex;
-          gap: 8px;
+          gap: 6px;
           flex-wrap: wrap;
         }
 
         .arrival-tab {
-          padding: 7px 15px;
+          padding: 6px 13px;
           border-radius: 999px;
           border: 1px solid rgba(198, 164, 103, 0.55);
           background: var(--sand-deep);
           color: var(--emerald-dark);
-          font-size: 0.8rem;
+          font-size: 0.98rem;
           font-weight: 600;
           cursor: pointer;
           transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1239,13 +1242,13 @@ export default function SalonsPage() {
         }
 
         .arrival-detail {
-          font-size: 0.92rem;
+          font-size: 1.11rem;
           color: var(--champagne-warm);
           background: rgba(17, 42, 36, 0.55);
           border-left: 3px solid var(--gold);
-          padding: 12px 16px;
-          border-radius: 12px;
-          line-height: 1.55;
+          padding: 9px 14px;
+          border-radius: 10px;
+          line-height: 1.48;
           animation: popInSoft 0.28s ease;
         }
 
@@ -1255,7 +1258,7 @@ export default function SalonsPage() {
 
         .atmosphere-box {
           max-width: 1240px;
-          margin: 0 auto 30px;
+          margin: 0 auto 18px;
           background: linear-gradient(
             145deg,
             rgba(24, 58, 50, 0.95) 0%,
@@ -1263,36 +1266,37 @@ export default function SalonsPage() {
           );
           backdrop-filter: blur(10px);
           border: 1px solid rgba(198, 164, 103, 0.62);
-          border-radius: 22px;
-          padding: 26px 28px;
-          box-shadow: 0 14px 30px rgba(17, 42, 36, 0.26);
+          border-radius: 16px;
+          padding: 15px 20px;
+          box-shadow: 0 10px 22px rgba(17, 42, 36, 0.22);
         }
 
         .atmosphere-head {
           display: flex;
           align-items: baseline;
           justify-content: space-between;
-          gap: 12px;
+          gap: 10px;
           flex-wrap: wrap;
-          margin-bottom: 18px;
+          margin-bottom: 10px;
         }
 
         .atmosphere-heading {
           font-family: var(--font-cormorant), serif;
-          font-size: 1.85rem;
+          font-size: 2.18rem;
           font-weight: 700;
           color: var(--gold);
         }
 
         .atmosphere-sub {
-          font-size: 0.86rem;
+          font-size: 1.05rem;
           color: var(--sand-gold);
+          line-height: 1.4;
         }
 
         .atmosphere-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          gap: 18px;
+          gap: 16px;
         }
 
         .atmosphere-col {
@@ -1302,28 +1306,28 @@ export default function SalonsPage() {
             rgba(205, 185, 142, 0.92) 100%
           );
           border: 1px solid rgba(198, 164, 103, 0.72);
-          border-radius: 18px;
-          padding: 18px 20px;
+          border-radius: 12px;
+          padding: 11px 14px;
           transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
             box-shadow 0.28s ease;
         }
 
         .atmosphere-col:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 12px 24px rgba(17, 42, 36, 0.28);
+          transform: translateY(-3px);
+          box-shadow: 0 10px 20px rgba(17, 42, 36, 0.26);
         }
 
         .atmosphere-col.highlighted {
-          box-shadow: 0 0 0 2px var(--gold), 0 14px 28px rgba(17, 42, 36, 0.32);
+          box-shadow: 0 0 0 2px var(--gold), 0 12px 24px rgba(17, 42, 36, 0.3);
         }
 
         .atmosphere-col-title {
           font-family: var(--font-cormorant), serif;
-          font-size: 1.45rem;
+          font-size: 1.76rem;
           font-weight: 700;
           color: var(--emerald-dark);
-          margin-bottom: 12px;
-          padding-bottom: 8px;
+          margin-bottom: 6px;
+          padding-bottom: 4px;
           border-bottom: 1px solid rgba(24, 58, 50, 0.22);
         }
 
@@ -1331,17 +1335,17 @@ export default function SalonsPage() {
           list-style: none;
           display: flex;
           flex-direction: column;
-          gap: 8px;
+          gap: 4px;
         }
 
         .perks-list li {
-          font-size: 0.85rem;
+          font-size: 1.04rem;
           font-weight: 600;
           color: var(--emerald-dark);
           display: flex;
           align-items: center;
-          gap: 8px;
-          line-height: 1.4;
+          gap: 7px;
+          line-height: 1.38;
         }
 
         .perk-dot {
@@ -1356,17 +1360,17 @@ export default function SalonsPage() {
           background: rgba(24, 58, 50, 0.92);
           backdrop-filter: blur(10px);
           border: 1px solid rgba(198, 164, 103, 0.55);
-          border-radius: 22px;
-          padding: 24px 28px;
-          box-shadow: 0 14px 30px rgba(17, 42, 36, 0.24);
+          border-radius: 16px;
+          padding: 14px 20px;
+          box-shadow: 0 10px 22px rgba(17, 42, 36, 0.22);
         }
 
         .notes-heading {
           font-family: var(--font-cormorant), serif;
-          font-size: 1.75rem;
+          font-size: 2.08rem;
           font-weight: 700;
           color: var(--sand-gold);
-          margin-bottom: 14px;
+          margin-bottom: 8px;
         }
 
         .notes-list {
@@ -1383,18 +1387,19 @@ export default function SalonsPage() {
             var(--sand-deep) 100%
           );
           border: 1px solid var(--gold);
-          border-radius: 16px;
-          padding: 15px 16px;
-          font-size: 0.85rem;
+          border-radius: 11px;
+          padding: 9px 13px;
+          font-size: 1.04rem;
+          font-weight: 500;
           color: var(--emerald-dark);
-          line-height: 1.52;
+          line-height: 1.44;
           transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
             box-shadow 0.28s ease;
         }
 
         .notes-list li:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 12px 24px rgba(17, 42, 36, 0.28);
+          transform: translateY(-3px);
+          box-shadow: 0 10px 20px rgba(17, 42, 36, 0.26);
         }
 
         .floating-review-btn {
@@ -1403,7 +1408,7 @@ export default function SalonsPage() {
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          padding: 10px 18px;
+          padding: 11px 20px;
           border-radius: 999px;
           border: 1.5px solid var(--gold-soft);
           background: linear-gradient(
@@ -1414,7 +1419,7 @@ export default function SalonsPage() {
           );
           color: var(--emerald-dark);
           font-family: var(--font-cormorant), serif;
-          font-size: 1.05rem;
+          font-size: 1.26rem;
           font-weight: 700;
           letter-spacing: 0.4px;
           cursor: grab;
@@ -1454,7 +1459,7 @@ export default function SalonsPage() {
         .feedback-box {
           position: relative;
           width: 100%;
-          max-width: 620px;
+          max-width: 740px;
           max-height: 88vh;
           overflow-y: auto;
           background: linear-gradient(
@@ -1465,7 +1470,7 @@ export default function SalonsPage() {
           color: var(--champagne-warm);
           border: 1.5px solid rgba(198, 164, 103, 0.72);
           border-radius: 24px;
-          padding: 28px 30px;
+          padding: 26px 28px;
           box-shadow: 0 24px 54px rgba(0, 0, 0, 0.5);
           animation: popInSoft 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
@@ -1480,7 +1485,7 @@ export default function SalonsPage() {
           border: 1px solid rgba(198, 164, 103, 0.55);
           background: rgba(223, 208, 176, 0.1);
           color: var(--sand-gold);
-          font-size: 1rem;
+          font-size: 1.08rem;
           font-weight: 700;
           cursor: pointer;
           transition: all 0.22s ease;
@@ -1494,7 +1499,7 @@ export default function SalonsPage() {
 
         .feedback-title {
           font-family: var(--font-cormorant), serif;
-          font-size: 1.9rem;
+          font-size: 2.24rem;
           font-weight: 700;
           color: var(--gold);
           margin-bottom: 4px;
@@ -1502,15 +1507,16 @@ export default function SalonsPage() {
         }
 
         .feedback-desc {
-          font-size: 0.88rem;
+          font-size: 1.05rem;
           color: var(--sand-gold);
-          margin-bottom: 18px;
+          margin-bottom: 16px;
+          line-height: 1.48;
         }
 
         .feedback-form {
           display: grid;
           grid-template-columns: 1fr;
-          gap: 16px;
+          gap: 15px;
         }
 
         .field-col {
@@ -1528,7 +1534,7 @@ export default function SalonsPage() {
         }
 
         .field-lbl {
-          font-size: 0.74rem;
+          font-size: 0.92rem;
           font-weight: 700;
           letter-spacing: 0.7px;
           text-transform: uppercase;
@@ -1536,12 +1542,12 @@ export default function SalonsPage() {
         }
 
         .chosen-branch-badge {
-          font-size: 0.76rem;
+          font-size: 0.94rem;
           font-weight: 700;
           color: var(--gold-soft);
           background: rgba(198, 164, 103, 0.14);
           border: 1px solid rgba(198, 164, 103, 0.45);
-          padding: 3px 10px;
+          padding: 4px 13px;
           border-radius: 999px;
           animation: popInSoft 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
@@ -1556,10 +1562,10 @@ export default function SalonsPage() {
           );
           border: 1.5px solid var(--gold);
           border-radius: 12px;
-          padding: 11px 14px;
+          padding: 12px 15px;
           color: var(--emerald-dark);
           font-family: var(--font-jakarta), sans-serif;
-          font-size: 0.88rem;
+          font-size: 1.04rem;
           font-weight: 600;
           outline: none;
           transition: border-color 0.25s ease, box-shadow 0.25s ease,
@@ -1580,13 +1586,13 @@ export default function SalonsPage() {
         }
 
         .field-area {
-          min-height: 92px;
+          min-height: 94px;
           resize: vertical;
         }
 
         .branch-selector-grid {
-          display: flex;
-          flex-wrap: wrap;
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
           gap: 10px;
         }
 
@@ -1595,8 +1601,11 @@ export default function SalonsPage() {
           overflow: hidden;
           display: inline-flex;
           align-items: center;
+          justify-content: center;
           gap: 8px;
-          padding: 9px 17px;
+          width: 100%;
+          white-space: nowrap;
+          padding: 10px 14px;
           border-radius: 999px;
           border: 1.5px solid var(--gold-soft);
           background: linear-gradient(
@@ -1606,7 +1615,7 @@ export default function SalonsPage() {
           );
           color: var(--emerald-dark);
           font-family: var(--font-jakarta), sans-serif;
-          font-size: 0.84rem;
+          font-size: 0.98rem;
           font-weight: 700;
           cursor: pointer;
           box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
@@ -1691,6 +1700,7 @@ export default function SalonsPage() {
         .branch-choice-dot {
           width: 8px;
           height: 8px;
+          flex-shrink: 0;
           border-radius: 50%;
           background: var(--emerald-dark);
           transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
@@ -1719,8 +1729,8 @@ export default function SalonsPage() {
           background: var(--sand-gold);
           color: var(--emerald-dark);
           border-radius: 10px;
-          padding: 7px 13px;
-          font-size: 0.84rem;
+          padding: 8px 14px;
+          font-size: 1.01rem;
           font-weight: 700;
           cursor: pointer;
           transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
@@ -1750,7 +1760,7 @@ export default function SalonsPage() {
           position: relative;
           overflow: hidden;
           justify-self: start;
-          padding: 11px 30px;
+          padding: 12px 32px;
           border-radius: 999px;
           border: none;
           background: linear-gradient(
@@ -1760,7 +1770,7 @@ export default function SalonsPage() {
           );
           color: var(--emerald-dark);
           font-family: var(--font-jakarta), sans-serif;
-          font-size: 0.88rem;
+          font-size: 1.05rem;
           font-weight: 700;
           cursor: pointer;
           box-shadow: 0 8px 20px rgba(198, 164, 103, 0.35);
@@ -1808,8 +1818,8 @@ export default function SalonsPage() {
           border: 1px solid var(--gold);
           color: var(--champagne-warm);
           border-radius: 12px;
-          padding: 11px 15px;
-          font-size: 0.86rem;
+          padding: 12px 16px;
+          font-size: 1.04rem;
           animation: popInSoft 0.32s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
@@ -1822,7 +1832,7 @@ export default function SalonsPage() {
           justify-content: space-between;
           flex-wrap: wrap;
           gap: 12px;
-          font-size: 0.85rem;
+          font-size: 1.05rem;
           border-top: 1px solid rgba(198, 164, 103, 0.45);
         }
 
@@ -1834,6 +1844,7 @@ export default function SalonsPage() {
         .footer-links a {
           color: var(--gold);
           text-decoration: none;
+          font-size: 1.05rem;
           font-weight: 500;
           transition: transform 0.22s ease, color 0.22s ease;
         }
@@ -1913,7 +1924,8 @@ export default function SalonsPage() {
         @media (max-width: 960px) {
           .branches-three-col,
           .atmosphere-grid,
-          .notes-list {
+          .notes-list,
+          .branch-selector-grid {
             grid-template-columns: 1fr;
           }
         }
@@ -1924,7 +1936,7 @@ export default function SalonsPage() {
           .atmosphere-box,
           .notes-card,
           .feedback-box {
-            padding: 20px 18px;
+            padding: 18px 16px;
           }
         }
       `}</style>
